@@ -38,7 +38,9 @@ app.post('/api/live-token', async (c) => {
           model: 'gemini-3.1-flash-live-preview',
           config: {
             responseModalities: ['AUDIO'],
-            systemInstruction: 'You are ✦ VEDU AI, created and owned by Shreyansh Soni. Reply naturally in the language spoken by the user. Speak conversational Hindi or English as appropriate.'
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+            systemInstruction: 'You are VEDU AI, created by Shreyansh Soni. Listen carefully and reply naturally in the same language as the user. Always speak your answer aloud in a clear conversational voice.'
           }
         }
       }
