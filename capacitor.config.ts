@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'VEDU AI',
   webDir: 'www',
   server: {
-    url: 'https://i-new.onrender.com',
+    url: 'https://vedu-ai-new.onrender.com',
     cleartext: false,
     androidScheme: 'https'
   },
