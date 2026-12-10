@@ -62,7 +62,7 @@
 
   const style = document.createElement("style");
   style.textContent = `
-    #vedu-mem-btn{position:static;z-index:20;margin-left:auto;margin-right:54px;flex:0 0 auto;max-width:132px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(30,31,40,.92);color:#e3e3e3;border:1px solid rgba(180,170,210,.24);border-radius:20px;padding:7px 11px;font-size:12px;line-height:1.2;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.18)} .top{display:flex!important;align-items:center!important;gap:12px!important}
+    #vedu-mem-btn{position:static!important;z-index:20!important;margin-left:auto!important;margin-right:56px!important;flex:0 1 auto!important;width:auto!important;max-width:126px!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;background:rgba(30,31,40,.92)!important;color:#e3e3e3!important;border:1px solid rgba(180,170,210,.24)!important;border-radius:20px!important;padding:6px 9px!important;font-size:12px!important;line-height:1.2!important;cursor:pointer!important;box-shadow:0 3px 12px rgba(0,0,0,.18)!important} .top{display:flex!important;align-items:center!important;gap:12px!important}
     #vedu-gems-bar{display:flex;gap:6px;overflow-x:auto;padding:5px 12px 8px;max-width:760px;margin:0 auto;scrollbar-width:none}
     .vedu-gem-pill{background:#1e1f20;color:#c4c7c5;border:1px solid #444;border-radius:16px;padding:6px 12px;font-size:12px;white-space:nowrap;cursor:pointer}
     .vedu-gem-pill.active{background:#004a77;color:#c2e7ff;border-color:#7fcfff}
