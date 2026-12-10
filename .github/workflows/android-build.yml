@@ -37,6 +37,53 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Apply VEDU AI classic launcher icon
+        run: |
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/mipmap-anydpi android/app/src/main/res/values
+          cat > android/app/src/main/res/drawable/vedu_launcher_foreground.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#00000000" android:strokeColor="#F8F7FF"
+                  android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round"
+                  android:pathData="M54,18 C39,18 34,31 34,39 C18,39 14,54 22,65 C28,73 39,78 48,83 C35,92 23,83 24,71 C24,65 27,60 31,56 M54,18 C69,18 74,31 74,39 C90,39 94,54 86,65 C80,73 69,78 60,83 C73,92 85,83 84,71 C84,65 81,60 77,56"/>
+              <path android:fillColor="#00000000" android:strokeColor="#A98BFF"
+                  android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round"
+                  android:pathData="M54,18 C69,18 74,31 74,39 C90,39 94,54 86,65"/>
+              <path android:fillColor="#F8F7FF"
+                  android:pathData="M34,43 L49,43 L54,57 L59,43 L74,43 L56,82 Z"/>
+          </vector>
+          XML
+          cat > android/app/src/main/res/drawable/vedu_launcher_background.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#111218" android:pathData="M0,0h108v108h-108z"/>
+          </vector>
+          XML
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/vedu_launcher_background"/>
+              <foreground android:drawable="@drawable/vedu_launcher_foreground"/>
+          </adaptive-icon>
+          XML
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          cat > android/app/src/main/res/mipmap-anydpi/ic_launcher.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp" android:height="48dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#111218" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#00000000" android:strokeColor="#F8F7FF"
+                  android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round"
+                  android:pathData="M54,18 C39,18 34,31 34,39 C18,39 14,54 22,65 C28,73 39,78 48,83 C35,92 23,83 24,71 C24,65 27,60 31,56 M54,18 C69,18 74,31 74,39 C90,39 94,54 86,65 C80,73 69,78 60,83 C73,92 85,83 84,71 C84,65 81,60 77,56"/>
+              <path android:fillColor="#00000000" android:strokeColor="#A98BFF"
+                  android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round"
+                  android:pathData="M54,18 C69,18 74,31 74,39 C90,39 94,54 86,65"/>
+              <path android:fillColor="#F8F7FF" android:pathData="M34,43 L49,43 L54,57 L59,43 L74,43 L56,82 Z"/>
+          </vector>
+          XML
+          cp android/app/src/main/res/mipmap-anydpi/ic_launcher.xml android/app/src/main/res/mipmap-anydpi/ic_launcher_round.xml
+
       - name: Add Android microphone permissions
         run: |
           python3 - <<'PY'
