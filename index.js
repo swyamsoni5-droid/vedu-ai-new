@@ -702,6 +702,57 @@ button.send svg path,
 .vedu-mem-item{display:flex;justify-content:space-between;align-items:center;background:#131314;padding:8px 12px;border-radius:10px;margin-top:8px;font-size:13px;gap:8px}
 </style>
 
+
+<style id="vedu-attachment-menu-v2">
+  .plus-wrap{position:relative;flex:0 0 auto}
+  .attach-menu{
+    display:none!important;position:absolute!important;left:0!important;bottom:54px!important;
+    width:min(310px,calc(100vw - 64px))!important;min-width:0!important;
+    padding:10px!important;gap:8px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    background:rgba(25,27,38,.97)!important;border:1px solid rgba(164,145,220,.38)!important;
+    border-radius:20px!important;backdrop-filter:blur(20px)!important;
+    box-shadow:0 14px 38px rgba(0,0,0,.58),0 0 22px rgba(125,99,190,.14)!important;
+    z-index:10050!important;transform-origin:bottom left;
+  }
+  .attach-menu.open{display:grid!important;animation:veduAttachPop .18s ease-out both}
+  .attach-menu .attach-item{
+    position:relative!important;isolation:isolate;overflow:hidden;
+    width:100%!important;min-width:0!important;min-height:88px!important;
+    padding:12px 5px 10px!important;margin:0!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;
+    justify-content:center!important;gap:8px!important;
+    border:1px solid rgba(190,190,220,.12)!important;border-radius:15px!important;
+    background:linear-gradient(155deg,rgba(55,58,78,.8),rgba(31,32,46,.95))!important;
+    color:#eef0fa!important;font-size:12px!important;font-weight:600!important;
+    line-height:1.2!important;text-align:center!important;white-space:normal!important;
+    word-break:normal!important;overflow-wrap:normal!important;
+    cursor:pointer;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease!important;
+  }
+  .attach-menu .attach-item:active{transform:scale(.96)}
+  .attach-menu .attach-icon{display:block;font-size:25px!important;line-height:1!important;filter:drop-shadow(0 0 7px rgba(164,145,255,.35))}
+  .attach-menu .attach-label{display:block;max-width:100%;white-space:nowrap!important;font-size:12px!important}
+  .attach-menu .attach-item-file{
+    border:1px solid transparent!important;
+    background:linear-gradient(155deg,rgba(57,54,82,.98),rgba(31,32,48,.98)) padding-box,
+      linear-gradient(130deg,#4285f4,#9b72cb,#d96570,#4285f4) border-box!important;
+    box-shadow:0 0 10px rgba(155,114,203,.32),inset 0 0 14px rgba(155,114,203,.08)!important;
+    animation:veduPdfGlow 2.4s ease-in-out infinite;
+  }
+  .attach-menu .attach-item-file .attach-icon{filter:drop-shadow(0 0 8px rgba(170,139,255,.9))}
+  .attach-menu .attach-glow-label{
+    position:absolute;top:6px;right:6px;padding:2px 5px;border-radius:6px;
+    color:#fff;background:linear-gradient(110deg,#4285f4,#9b72cb,#d96570);
+    font-size:8px;font-weight:800;letter-spacing:.35px;line-height:1.2;
+    box-shadow:0 0 9px rgba(155,114,203,.55)
+  }
+  @keyframes veduPdfGlow{
+    0%,100%{box-shadow:0 0 8px rgba(66,133,244,.25),0 0 15px rgba(155,114,203,.2),inset 0 0 12px rgba(155,114,203,.06)}
+    50%{box-shadow:0 0 13px rgba(66,133,244,.42),0 0 25px rgba(155,114,203,.42),inset 0 0 18px rgba(217,101,112,.12)}
+  }
+  @keyframes veduAttachPop{from{opacity:0;transform:translateY(7px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @media(prefers-reduced-motion:reduce){.attach-menu .attach-item-file,.attach-menu.open{animation:none!important}}
+</style>
+
 </head>
 <body>
 <div class="app">
@@ -723,7 +774,7 @@ button.send svg path,
 <div class="chat" id="chat"></div>
 </section>
 <div class="bottom">
-<div class="img-preview-bar" id="imgPreviewBar"><img id="imgPreviewThumb" src=""/><span id="imgPreviewName" style="font-size:13px;color:#ccc">Photo</span><button type="button" class="img-remove-btn" onclick="clearSelectedImage()">✕</button></div><div class="inputbox"><div class="plus-wrap"><button type="button" class="plus-btn" onclick="toggleAttachMenu()"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button><div class="attach-menu" id="attachMenu"><button type="button" class="attach-item" onclick="openGalleryPicker()">🖼️ Gallery / Image</button><button type="button" class="attach-item" onclick="openCameraPicker()">📷 Camera</button><button type="button" class="attach-item" onclick="openDocPicker()">📄 File / PDF</button></div><input type="file" id="docInput" accept=".pdf,.txt,.csv,.json,.js,.py,.html,.md" style="display:none" onchange="handleDocFile(event)"/><input type="file" id="galleryInput" accept="image/*" style="display:none" onchange="handleImageFile(event)"/><input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handleImageFile(event)"/></div>
+<div class="img-preview-bar" id="imgPreviewBar"><img id="imgPreviewThumb" src=""/><span id="imgPreviewName" style="font-size:13px;color:#ccc">Photo</span><button type="button" class="img-remove-btn" onclick="clearSelectedImage()">✕</button></div><div class="inputbox"><div class="plus-wrap"><button type="button" class="plus-btn" onclick="toggleAttachMenu()"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button><div class="attach-menu" id="attachMenu"><button type="button" class="attach-item" onclick="openGalleryPicker()"><span class="attach-icon">🖼️</span><span class="attach-label">Gallery</span></button><button type="button" class="attach-item" onclick="openCameraPicker()"><span class="attach-icon">📷</span><span class="attach-label">Camera</span></button><button type="button" class="attach-item attach-item-file" onclick="openDocPicker()"><span class="attach-icon">📄</span><span class="attach-label">File / PDF</span><span class="attach-glow-label">PDF</span></button></div><input type="file" id="docInput" accept=".pdf,.txt,.csv,.json,.js,.py,.html,.md" style="display:none" onchange="handleDocFile(event)"/><input type="file" id="galleryInput" accept="image/*" style="display:none" onchange="handleImageFile(event)"/><input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handleImageFile(event)"/></div>
 <textarea id="input" rows="1" placeholder="Ask VEDU AI" onkeydown="handleKey(event)"></textarea>
 <button type="button" class="voice-launch" onclick="openVoiceMode()" title="Voice Mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg></button><button class="send" id="send" onclick="(async()=>{if(!(await _checkImg()))sendMessage()})()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><button class="stop-button" id="stop" onclick="stopMessage()" style="display:none" title="Stop generating"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
 </div>
