@@ -107,7 +107,7 @@ app.post('/api/chat', async (c) => {
       parts: m.image ? [{inlineData:{mimeType:m.image.mimeType||"image/jpeg",data:m.image.data}},{text:String(m.text||"Is photo ke baare me batao").slice(0,10000)}] : [{text:String(m.text||'').slice(0,10000)}]
     }));
 
-    try{var _q=String(messages[messages.length-1].text||"");if(/news|khabar|aaj|live|score|weather|price|rate|kaun|kya/i.test(_q)){var _r=await fetch("https://news.google.com/rss/search?q="+encodeURIComponent(_q)+"&hl=hi&gl=IN&ceid=IN:hi");var _t=await _r.text();var _m=[..._t.matchAll(/<title>(.*?)<\/title>/g)].slice(2,7).map(x=>x[1].replace(/<!\[CDATA\[|\]\]>/g,""));if(_m.length)history[history.length-1].parts[0].text+="\n[Live Web: "+_m.join(" | ")+"]"}}catch(_e){}
+    try{var _q=String(messages[messages.length-1].text||"");if(body.browseWeb||/news|khabar|aaj|live|score|weather|price|rate|kaun|kya/i.test(_q)){var _r=await fetch("https://news.google.com/rss/search?q="+encodeURIComponent(_q)+"&hl=hi&gl=IN&ceid=IN:hi");var _t=await _r.text();var _m=[..._t.matchAll(/<title>(.*?)<\/title>/g)].slice(2,7).map(x=>x[1].replace(/<!\[CDATA\[|\]\]>/g,""));if(_m.length)history[history.length-1].parts[0].text+="\n[Live Web search results (Google News RSS): "+_m.join(" | ")+"]";else if(body.browseWeb)history[history.length-1].parts[0].text+="\n[Web search requested, but no RSS results were available. Be transparent about this.]"}}catch(_e){}
 const ai = await getAI();
 
     const response = await aiClient.models.generateContent({
@@ -259,6 +259,17 @@ textarea{flex:1;background:transparent;color:white;border:0;outline:0;resize:non
 @keyframes pulse{50%{opacity:.35}}
 .note{text-align:center;color:#888;font-size:11px;margin:9px}
 
+/* VEDU_CHATGPT_STYLE_MENU_V1 */
+.message-actions{position:relative;align-items:center;gap:7px;flex-wrap:wrap}
+.message-actions .more-options{font-size:19px;min-width:38px;padding:0 8px;border-radius:50%}
+.message-more-menu{position:absolute;left:0;top:calc(100% + 7px);z-index:1000;min-width:205px;padding:6px;background:rgba(35,38,48,.98);border:1px solid rgba(180,190,220,.18);border-radius:14px;box-shadow:0 12px 35px #0009;backdrop-filter:blur(16px)}
+.message-more-menu button{display:block;width:100%;min-height:40px;padding:9px 12px;text-align:left;border:0;border-radius:9px;background:transparent;color:#e6e9f2;font-size:13px;font-weight:500}
+.message-more-menu button:hover{background:rgba(145,155,210,.16);transform:none;box-shadow:none}
+.browse-mode-badge{max-width:760px;margin:0 auto 8px;padding:7px 12px;border:1px solid rgba(135,160,235,.28);border-radius:12px;color:#c9d7ff;background:rgba(52,66,105,.22);font-size:12px;align-items:center;gap:6px}
+.branch-note{font-size:11px;color:#9aa4bc;padding:8px 3px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:8px}
+#chat.chat{display:flex;flex-direction:column;align-items:stretch;min-height:100%;justify-content:flex-start}
+#chat .msg.user{align-self:flex-end}
+#chat .msg.bot{align-self:stretch}
 /* VEDU_CHAT_LAYOUT_REFRESH_V1 */
 .messages{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;scroll-behavior:smooth;padding:24px 20px 190px!important}
 #chat.chat{width:100%;max-width:760px;min-height:0;margin:0 auto;display:flex;flex-direction:column;align-items:stretch;gap:4px}
@@ -783,7 +794,7 @@ button.send svg path,
 </div>
 <div class="chat" id="chat"></div>
 </section>
-<div class="bottom">
+<div class="bottom"><div id="browseModeBadge" class="browse-mode-badge" style="display:none">◎ Browse web is on</div>
 <div class="img-preview-bar" id="imgPreviewBar"><img id="imgPreviewThumb" src=""/><span id="imgPreviewName" style="font-size:13px;color:#ccc">Photo</span><button type="button" class="img-remove-btn" onclick="clearSelectedImage()">✕</button></div><div class="inputbox"><div class="plus-wrap"><button type="button" class="plus-btn" onclick="toggleAttachMenu()"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button><div class="attach-menu" id="attachMenu"><button type="button" class="attach-item" onclick="openGalleryPicker()"><span class="attach-icon">🖼️</span><span class="attach-label">Gallery</span></button><button type="button" class="attach-item" onclick="openCameraPicker()"><span class="attach-icon">📷</span><span class="attach-label">Camera</span></button><button type="button" class="attach-item attach-item-file" onclick="openDocPicker()"><span class="attach-icon">📄</span><span class="attach-label">File / PDF</span><span class="attach-glow-label">PDF</span></button></div><input type="file" id="docInput" accept=".pdf,.txt,.csv,.json,.js,.py,.html,.md" style="display:none" onchange="handleDocFile(event)"/><input type="file" id="galleryInput" accept="image/*" style="display:none" onchange="handleImageFile(event)"/><input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handleImageFile(event)"/></div>
 <textarea id="input" rows="1" placeholder="Ask VEDU AI" onkeydown="handleKey(event)"></textarea>
 <button type="button" class="voice-launch" onclick="openVoiceMode()" title="Voice Mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg></button><button class="send" id="send" onclick="(async()=>{if(!(await _checkImg()))sendMessage()})()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><button class="stop-button" id="stop" onclick="stopMessage()" style="display:none" title="Stop generating"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
@@ -958,6 +969,21 @@ function stopMessage(){
 }
 
 
+let browseWeb=false;
+function setBrowseWeb(enabled){
+ browseWeb=!!enabled;
+ const badge=document.getElementById("browseModeBadge");
+ if(badge)badge.style.display=browseWeb?"flex":"none";
+}
+function branchCurrentChat(){
+ const snapshot=history.map(m=>({...m}));
+ if(!snapshot.length)return;
+ currentChatId=null;history=snapshot;chat.innerHTML="";welcome.style.display="none";
+ history.forEach(m=>addMessage(m.text,m.role==="user"?"user":"bot"));
+ saveCurrentChat();
+ const note=document.createElement("div");note.className="branch-note";note.textContent="Branched conversation";chat.prepend(note);
+ document.getElementById("sidebar").classList.remove("open");
+}
 function responseActions(div, text){
  const bar=document.createElement('div');
  bar.className='message-actions';
@@ -996,7 +1022,17 @@ function responseActions(div, text){
   '<svg viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6"/><path d="M18.4 15A7 7 0 0 1 6 18l-2-6"/></svg>',
   regenerate,'regen');
 
- bar.append(copy,like,dislike,regen);
+ const more=makeButton('More options','<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',()=>{
+  const existing=bar.querySelector('.message-more-menu');
+  if(existing){existing.remove();return;}
+  const menu=document.createElement('div');menu.className='message-more-menu';
+  const option=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{menu.remove();fn()};menu.appendChild(b)};
+  option('↻ Retry response',()=>regenerate());
+  option(browseWeb?'✓ Browse web is on':'◎ Browse web',()=>{setBrowseWeb(!browseWeb);});
+  option('⑂ Branch in new chat',()=>branchCurrentChat());
+  bar.appendChild(menu);
+ },'more-options');
+ bar.append(copy,like,dislike,regen,more);
  div.after(bar);
 }
 
@@ -1021,7 +1057,7 @@ async function requestReply(){
   const result=await fetch('/api/stream',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({messages:history}),
+   body:JSON.stringify({messages:history,browseWeb}),
    signal:requestController.signal
   });
   if(!result.ok)throw new Error('Request failed: '+result.status);
