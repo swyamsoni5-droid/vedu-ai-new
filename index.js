@@ -944,6 +944,47 @@ button.send svg path,
  #messages.messages{padding:16px 15px 172px!important}
  #messages #chat.chat{max-width:100%!important}
 }
+
+/* VEDU_MENU_BUTTON_LAYOUT_FIX */
+#chat .message-actions .message-more-menu{
+ position:absolute!important;
+ right:0!important;left:auto!important;
+ top:calc(100% + 8px)!important;
+ width:210px!important;max-width:calc(100vw - 32px)!important;
+ min-width:0!important;
+ display:flex!important;flex-direction:column!important;
+ align-items:stretch!important;gap:2px!important;
+ padding:6px!important;box-sizing:border-box!important;
+ z-index:99999!important;
+}
+#chat .message-actions .message-more-menu button{
+ display:block!important;flex:0 0 auto!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ height:auto!important;min-height:42px!important;
+ padding:10px 12px!important;margin:0!important;
+ box-sizing:border-box!important;
+ white-space:normal!important;overflow-wrap:break-word!important;
+ word-break:normal!important;line-height:1.35!important;
+ text-align:left!important;justify-content:flex-start!important;
+ align-items:center!important;
+ border:0!important;border-radius:8px!important;
+ background:transparent!important;color:#e7e8ef!important;
+ font-size:13px!important;font-weight:500!important;
+}
+#chat .message-actions .message-more-menu button:hover,
+#chat .message-actions .message-more-menu button:active{
+ background:rgba(145,155,210,.16)!important;
+ transform:none!important;box-shadow:none!important;
+}
+@media(max-width:650px){
+ #chat .message-actions .message-more-menu{
+  width:196px!important;max-width:calc(100vw - 28px)!important;
+  right:0!important;left:auto!important;
+ }
+ #chat .message-actions .message-more-menu button{
+  min-height:40px!important;padding:9px 11px!important;font-size:12.5px!important;
+ }
+}
 </style>
 </head>
 <body>
