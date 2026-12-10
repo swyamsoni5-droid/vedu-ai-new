@@ -258,6 +258,13 @@ textarea{flex:1;background:transparent;color:white;border:0;outline:0;resize:non
 .send{background:#ddd5f2;color:#24202c;border:0;border-radius:50%;width:38px;height:38px;font-size:19px}
 .send:disabled{opacity:.5}
 .typing{color:#aaa;animation:pulse 1s infinite}
+.vedu-thinking{display:inline-flex;align-items:center;gap:9px;padding:7px 12px;border:1px solid rgba(177,157,255,.18);border-radius:12px;background:linear-gradient(110deg,rgba(150,130,220,.07),rgba(255,255,255,.025));color:#d7caff;font-size:13px;letter-spacing:.2px}
+.vedu-thinking-label{animation:veduThinkGlow 1.7s ease-in-out infinite}
+.vedu-thinking-dots{display:inline-flex;gap:3px}
+.vedu-thinking-dots i{width:4px;height:4px;border-radius:50%;background:#c6b3ff;opacity:.35;animation:veduThinkDot 1.1s ease-in-out infinite}
+.vedu-thinking-dots i:nth-child(2){animation-delay:.18s}.vedu-thinking-dots i:nth-child(3){animation-delay:.36s}
+@keyframes veduThinkGlow{0%,100%{opacity:.68;text-shadow:0 0 2px rgba(190,165,255,.2)}50%{opacity:1;text-shadow:0 0 9px rgba(190,165,255,.7)}}
+@keyframes veduThinkDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 @keyframes pulse{50%{opacity:.35}}
 .note{text-align:center;color:#888;font-size:11px;margin:9px}
 
@@ -1431,6 +1438,7 @@ async function requestReply(){
  document.getElementById('stop').style.display='flex';
  requestController=new AbortController();
  const loading=addMessage('','bot typing');
+ loading.innerHTML='<span class="vedu-thinking"><span class="vedu-thinking-label">Thinking</span><span class="vedu-thinking-dots"><i></i><i></i><i></i></span></span>';
  let reply='';
  try{
   const result=await fetch('/api/stream',{
@@ -2297,6 +2305,10 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
  add('Find in chat',icon.search,function(){showModal('Find in chat','Search messages...',function(){return (typeof history==='undefined'?[]:history).map(function(m,i){return {label:(m.role==='user'?'You: ':'VEDU AI: ')+(m.text||'[attachment]').slice(0,180),index:i}})},function(x){const nodes=document.querySelectorAll('.message,.msg,.chat-message');const target=nodes[x.index];if(target)target.scrollIntoView({behavior:'smooth',block:'center'});})});
  add('Archive chat',icon.archive,function(){const item=activeItem();if(!item){alert('Pehle ek chat open karein.');return}item.archived=true;localStorage.setItem('veduChats',JSON.stringify(chats));if(typeof renderChatList==='function')renderChatList();if(typeof newChat==='function')newChat()});
  add('Search chats',icon.search,function(){showModal('Search conversations','Search chats...',function(){return (typeof chats==='undefined'?[]:chats).filter(function(c){return !c.archived}).map(function(c){return {label:c.title||'New chat',id:c.id}})},function(x){if(typeof openChat==='function')openChat(x.id)})});
+
+ add('Branch in new chat',icon.project,function(){if(typeof branchCurrentChat==='function')branchCurrentChat();else alert('Branch feature unavailable.')});
+ add('Delete chat',icon.trash,function(){const item=activeItem();if(!item){alert('Pehle ek chat open karein.');return}if(!confirm('Is chat ko permanently delete karein?'))return;chats=chats.filter(function(c){return c.id!==item.id});localStorage.setItem('veduChats',JSON.stringify(chats));history=[];currentChatId=null;chat.innerHTML='';welcome.style.display='block';if(typeof renderChatList==='function')renderChatList()});
+
  wrap.appendChild(more);wrap.appendChild(menu);topBar.appendChild(wrap);
  more.addEventListener('click',function(e){e.stopPropagation();menu.classList.toggle('open')});
  document.addEventListener('click',function(e){if(!wrap.contains(e.target))menu.classList.remove('open')});
