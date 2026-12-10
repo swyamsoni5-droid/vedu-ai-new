@@ -101,6 +101,11 @@ app.post('/api/chat', async (c) => {
     if (first && typeof first.text === "string") first.text = body.veduPrefix + "\n\n" + first.text;
     else if (first && typeof first.content === "string") first.content = body.veduPrefix + "\n\n" + first.content;
   }
+  if (Array.isArray(messages) && messages.length > 0 && typeof body.veduPrefix === "string" && body.veduPrefix.trim()) {
+    const first = messages[0];
+    if (first && typeof first.text === "string") first.text = body.veduPrefix + "\n\n" + first.text;
+    else if (first && typeof first.content === "string") first.content = body.veduPrefix + "\n\n" + first.content;
+  }
   if (Array.isArray(messages) && messages.length > 0 && (body.veduPrefix || "")) {
     const first = messages[0];
     if (first.text) first.text = body.veduPrefix + "\n" + first.text;
@@ -1887,6 +1892,93 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
           if(mems.length) prefix += "[User Saved Memories - always remember these facts about the user: " + mems.join("; ") + "]
 ";
           if(prefix){ data.veduPrefix = prefix; opts.body = JSON.stringify(data); }
+        }
+      } catch(e){}
+    }
+    return origFetch.apply(this, arguments);
+  };
+})();
+
+(function(){
+  if (window.__veduMemInit) return;
+  window.__veduMemInit = true;
+  var st = document.createElement("style");
+  st.textContent = "#vedu-gems-bar{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 6px;max-width:760px;margin:0 auto;scrollbar-width:none}#vedu-gems-bar::-webkit-scrollbar{display:none}.vedu-gem-pill{background:#1e1f20;color:#c4c7c5;border:1px solid #333537;border-radius:16px;padding:5px 12px;font-size:12.5px;white-space:nowrap;cursor:pointer}.vedu-gem-pill.active{background:#004a77;color:#c2e7ff;border-color:#7fcfff}#vedu-mem-btn{position:fixed;top:14px;right:64px;z-index:9998;background:#1e1f20;color:#c4c7c5;border:1px solid #333537;border-radius:20px;padding:5px 11px;font-size:12px;cursor:pointer}#vedu-mem-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;align-items:center;justify-content:center;padding:16px}#vedu-mem-box{background:#1e1f20;border:1px solid #333537;border-radius:20px;width:100%;max-width:420px;padding:18px;color:#e3e3e3}.vedu-mem-item{display:flex;justify-content:space-between;align-items:center;background:#131314;padding:8px 12px;border-radius:10px;margin-top:8px;font-size:13px;gap:8px}";
+  document.head.appendChild(st);
+  var modal = document.createElement("div");
+  modal.id = "vedu-mem-modal";
+  modal.onclick = function(e){ if (e.target === modal) modal.style.display = "none"; };
+  modal.innerHTML = "<div id=\"vedu-mem-box\"><div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;\"><strong style=\"font-size:16px;\">🧠 VEDU AI Memory</strong><button id=\"vedu-mem-close\" style=\"background:none;border:none;color:#9aa0a6;font-size:18px;cursor:pointer;\">✕</button></div><div style=\"font-size:12px;color:#9aa0a6;margin-bottom:10px;\">Jo yahan save hai, VEDU AI har nayi chat mein yaad rakhega (ya chat mein yaad rakhna... likho).</div><div style=\"display:flex;gap:6px;\"><input id=\"vedu-mem-input\" placeholder=\"Nayi baat save karo...\" style=\"flex:1;background:#131314;border:1px solid #333537;border-radius:10px;padding:8px 10px;color:#e3e3e3;font-size:13px;outline:none;\"><button id=\"vedu-mem-save\" style=\"background:#a8c7fa;color:#062e6f;border:none;border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer;\">Save</button></div><div id=\"vedu-mem-list\" style=\"max-height:220px;overflow-y:auto;margin-top:8px;\"></div></div>";
+  document.body.appendChild(modal);
+  var MODES = { default: { label: "✨ Default", prompt: "" }, gym: { label: "💪 Gym Coach", prompt: "Act as a strict Indian Gym Coach. Focus on hypertrophy, fat loss, and Indian diet macros." }, coder: { label: "💻 Fast Coder", prompt: "Act as a senior developer. Give clean copy-paste working code." }, creative: { label: "🎬 Creative Director", prompt: "Act as a cinematic creative director and AI prompt engineer." } };
+  var currentMode = localStorage.getItem("vedu_mode") || "default";
+  function getMems(){ try { return JSON.parse(localStorage.getItem("vedu_memories") || "[]"); } catch(e){ return []; } }
+  function setMems(arr){ localStorage.setItem("vedu_memories", JSON.stringify(arr)); renderMems(); }
+  window.delVeduMem = function(idx){ var arr = getMems(); arr.splice(idx, 1); setMems(arr); };
+  function renderMems(){
+    var list = document.getElementById("vedu-mem-list");
+    var btn = document.getElementById("vedu-mem-btn");
+    var arr = getMems();
+    if (btn) btn.textContent = "🧠 Memory (" + arr.length + ")";
+    if (!list) return;
+    list.innerHTML = arr.length ? arr.map(function(m, i){ return "<div class=\"vedu-mem-item\"><span>" + m.replace(/</g,"&lt;") + "</span><button onclick=\"delVeduMem(" + i + ")\" style=\"background:none;border:none;color:#f28b82;cursor:pointer;\">🗑️</button></div>"; }).join("") : "<div style=\"color:#8e918f;font-size:12px;margin-top:10px;\">Abhi koi memory saved nahi hai.</div>";
+  }
+  document.getElementById("vedu-mem-close").onclick = function(){ modal.style.display = "none"; };
+  document.getElementById("vedu-mem-save").onclick = function(){
+    var inp = document.getElementById("vedu-mem-input");
+    var val = (inp.value || "").trim();
+    if (!val) return;
+    var arr = getMems();
+    if (arr.indexOf(val) === -1) arr.push(val);
+    setMems(arr);
+    inp.value = "";
+  };
+  var mb = document.createElement("button");
+  mb.id = "vedu-mem-btn";
+  mb.type = "button";
+  mb.onclick = function(){ renderMems(); modal.style.display = "flex"; };
+  document.body.appendChild(mb);
+  renderMems();
+  setInterval(function(){
+    var inp = document.getElementById("input");
+    var inpWrap = inp && inp.parentElement;
+    if (inpWrap && !document.getElementById("vedu-gems-bar")) {
+      var bar = document.createElement("div");
+      bar.id = "vedu-gems-bar";
+      Object.keys(MODES).forEach(function(k){
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "vedu-gem-pill" + (currentMode === k ? " active" : "");
+        b.textContent = MODES[k].label;
+        b.onclick = function(){
+          currentMode = k;
+          localStorage.setItem("vedu_mode", k);
+          document.querySelectorAll(".vedu-gem-pill").forEach(function(x){ x.classList.remove("active"); });
+          b.classList.add("active");
+        };
+        bar.appendChild(b);
+      });
+      inpWrap.parentNode.insertBefore(bar, inpWrap);
+    }
+  }, 600);
+  var origFetch = window.fetch;
+  window.fetch = async function(url, opts){
+    if (typeof url === "string" && url.indexOf("/api/chat") !== -1 && opts && opts.body) {
+      try {
+        var data = JSON.parse(opts.body);
+        if (Array.isArray(data.messages) && data.messages.length > 0) {
+          var last = data.messages[data.messages.length - 1];
+          var txt = ((last && (last.text || last.content)) || "").trim();
+          if (/^(yaad rakhna|yaad rakh|remember that|remember)/i.test(txt)) {
+            var fact = txt.replace(/^(yaad rakhna|yaad rakh|remember that|remember)[:\s,-]*/i, "").trim();
+            if (fact) { var arr = getMems(); if (arr.indexOf(fact) === -1) { arr.push(fact); setMems(arr); } }
+          }
+          var mems = getMems();
+          var modePrompt = (MODES[currentMode] && MODES[currentMode].prompt) || "";
+          var prefix = "";
+          if (modePrompt) prefix += "[Active Mode: " + modePrompt + "] ";
+          if (mems.length) prefix += "[Remember these facts about the user: " + mems.join("; ") + "]";
+          if (prefix) { data.veduPrefix = prefix; opts.body = JSON.stringify(data); }
         }
       } catch(e){}
     }
