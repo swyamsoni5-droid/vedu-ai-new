@@ -100,6 +100,23 @@
       };
     }
 
+
+    const saveBtn = document.getElementById("vedu-mem-save");
+    const memInput = document.getElementById("vedu-mem-input");
+    const closeBtn = document.getElementById("vedu-mem-close");
+    const modal = document.getElementById("vedu-mem-modal");
+
+    if (saveBtn && memInput) {
+      saveBtn.onclick = () => {
+        if (!memInput.value.trim()) return;
+        addM(memInput.value);
+        memInput.value = "";
+      };
+    }
+    if (closeBtn && modal) {
+      closeBtn.onclick = () => modal.style.display = "none";
+    }
+
     if (!document.getElementById("vedu-mem-btn")) {
       const b = document.createElement("button");
       b.id = "vedu-mem-btn";
