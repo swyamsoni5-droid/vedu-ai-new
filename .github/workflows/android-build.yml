@@ -42,6 +42,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Print Android signing fingerprints
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew signingReport
+
       - name: Build debug APK and release bundle
         working-directory: android
         run: |
