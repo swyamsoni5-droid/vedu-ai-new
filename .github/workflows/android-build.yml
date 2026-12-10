@@ -42,6 +42,27 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Restore stable Android debug keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.config/.android/debug.keystore
+          key: vedu-ai-android-debug-keystore-v1
+
+      - name: Create Android debug keystore if missing
+        run: |
+          mkdir -p "$HOME/.config/.android"
+          if [ ! -f "$HOME/.config/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.config/.android/debug.keystore" \
+              -storepass android \
+              -keypass android \
+              -alias AndroidDebugKey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Print Android signing fingerprints
         working-directory: android
         run: |
