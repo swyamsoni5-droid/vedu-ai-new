@@ -774,6 +774,149 @@ button.send svg path,
   @media(prefers-reduced-motion:reduce){.attach-menu .attach-item-file,.attach-menu.open{animation:none!important}}
 </style>
 
+<style id="vedu-chat-final-polish">
+/* Final mobile-first conversation layout */
+#messages.messages{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:center!important;
+ justify-content:flex-start!important;
+ min-height:0!important;
+ overflow-y:auto!important;
+ overscroll-behavior:contain;
+ padding:22px 18px 170px!important;
+}
+#welcome.welcome{width:100%;max-width:760px;margin:15vh auto 24px!important}
+#chat.chat{
+ display:flex!important;
+ flex:1 0 auto!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ justify-content:flex-start!important;
+ width:100%!important;
+ max-width:760px!important;
+ min-height:0!important;
+ height:auto!important;
+ margin:0 auto!important;
+ gap:0!important;
+}
+#chat .msg{
+ box-sizing:border-box!important;
+ flex:0 0 auto!important;
+ width:auto!important;
+ min-height:0!important;
+ height:auto!important;
+ margin:9px 0!important;
+ padding:12px 16px!important;
+ font-size:16px!important;
+ line-height:1.65!important;
+ white-space:pre-wrap!important;
+ overflow-wrap:anywhere!important;
+}
+#chat .msg.user{
+ align-self:flex-end!important;
+ width:fit-content!important;
+ max-width:min(82%,560px)!important;
+ margin-left:auto!important;
+ background:rgba(110,104,145,.22)!important;
+ border:1px solid rgba(174,163,218,.20)!important;
+ border-radius:20px 20px 5px 20px!important;
+}
+#chat .msg.bot{
+ align-self:stretch!important;
+ width:100%!important;
+ max-width:100%!important;
+ margin:12px 0 3px!important;
+ padding:8px 3px!important;
+ background:transparent!important;
+ border:0!important;
+ border-radius:0!important;
+}
+#chat .message-actions{
+ position:relative!important;
+ display:flex!important;
+ align-items:center!important;
+ flex-wrap:wrap!important;
+ gap:4px!important;
+ margin:4px 0 22px 0!important;
+ padding:0!important;
+}
+#chat .message-actions button{
+ width:34px!important;
+ min-width:34px!important;
+ height:34px!important;
+ min-height:34px!important;
+ padding:0!important;
+ border:1px solid transparent!important;
+ border-radius:10px!important;
+ background:transparent!important;
+ color:#aeb2c0!important;
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+}
+#chat .message-actions button svg{width:17px!important;height:17px!important}
+#chat .message-actions button.regen{
+ width:auto!important;
+ min-width:0!important;
+ padding:0 10px!important;
+ border:1px solid rgba(170,145,205,.25)!important;
+ border-radius:18px!important;
+ background:rgba(107,82,135,.22)!important;
+ color:#d8c8f2!important;
+ font-size:12px!important;
+ gap:5px!important;
+}
+#chat .message-actions .more-options{
+ width:30px!important;
+ min-width:30px!important;
+ height:30px!important;
+ border:1px solid rgba(180,185,205,.12)!important;
+ border-radius:50%!important;
+ color:#b9bdca!important;
+}
+#chat .message-actions .more-options svg{width:15px!important;height:15px!important}
+#chat .message-more-menu{
+ position:absolute!important;
+ left:auto!important;
+ right:0!important;
+ top:calc(100% + 6px)!important;
+ z-index:10000!important;
+ width:min(224px,calc(100vw - 40px))!important;
+ min-width:0!important;
+ padding:5px!important;
+ border:1px solid rgba(180,190,220,.16)!important;
+ border-radius:13px!important;
+ background:rgba(32,34,43,.98)!important;
+ box-shadow:0 10px 28px #0008!important;
+}
+#chat .message-more-menu button{
+ width:100%!important;
+ height:auto!important;
+ min-height:38px!important;
+ padding:8px 10px!important;
+ justify-content:flex-start!important;
+ border:0!important;
+ border-radius:8px!important;
+ background:transparent!important;
+ color:#e3e5ed!important;
+ font-size:12px!important;
+ text-align:left!important;
+}
+#chat .branch-note{font-size:11px!important;color:#8e93a5!important;padding:5px 2px!important;margin:0 0 10px!important}
+@media(max-width:650px){
+ #messages.messages{padding:16px 15px 172px!important}
+ #welcome.welcome{margin:13vh auto 20px!important}
+ #chat.chat{width:100%!important;max-width:100%!important}
+ #chat .msg{font-size:15.5px!important}
+ #chat .msg.user{max-width:86%!important}
+ #chat .message-actions{gap:2px!important;margin-bottom:18px!important}
+ #chat .message-actions button{width:31px!important;min-width:31px!important;height:31px!important}
+ #chat .message-actions button.regen{padding:0 8px!important;font-size:11px!important}
+ #chat .message-actions .more-options{width:28px!important;min-width:28px!important;height:28px!important}
+ #chat .message-more-menu{right:0!important;max-width:calc(100vw - 34px)!important}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1020,14 +1163,14 @@ function responseActions(div, text){
 
  const regen=makeButton('Regenerate response',
   '<svg viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6"/><path d="M18.4 15A7 7 0 0 1 6 18l-2-6"/></svg>',
-  regenerate,'regen');
+  ()=>regenerate(div),'regen');
 
- const more=makeButton('More options','<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',()=>{
+ const more=makeButton('More options','<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>',()=>{
   const existing=bar.querySelector('.message-more-menu');
   if(existing){existing.remove();return;}
   const menu=document.createElement('div');menu.className='message-more-menu';
   const option=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{menu.remove();fn()};menu.appendChild(b)};
-  option('↻ Retry response',()=>regenerate());
+  option('↻ Retry response',()=>regenerate(div));
   option(browseWeb?'✓ Browse web is on':'◎ Browse web',()=>{setBrowseWeb(!browseWeb);});
   option('⑂ Branch in new chat',()=>branchCurrentChat());
   bar.appendChild(menu);
@@ -1036,12 +1179,20 @@ function responseActions(div, text){
  div.after(bar);
 }
 
-async function regenerate(){
+async function regenerate(targetDiv){
  if(sendButton.disabled || !history.length)return;
  if(history[history.length-1].role==='model')history.pop();
  if(!history.length || history[history.length-1].role!=='user')return;
- const last=chat.lastElementChild;
- if(last)last.remove();
+ if(targetDiv){
+  const actions=targetDiv.nextElementSibling;
+  if(actions && actions.classList.contains('message-actions'))actions.remove();
+  targetDiv.remove();
+ }else{
+  const last=chat.lastElementChild;
+  if(last && last.classList.contains('message-actions'))last.remove();
+  const bot=chat.querySelector('.msg.bot:last-of-type');
+  if(bot)bot.remove();
+ }
  saveCurrentChat();
  await requestReply();
 }
