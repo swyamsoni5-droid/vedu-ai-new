@@ -587,6 +587,92 @@ button.send svg path,
   -webkit-tap-highlight-color:transparent!important;
 }
 
+
+  /* Classic Google Gemini Sleek Typing Pill */
+  .input-wrap, .input-area, .composer, .bottom-bar, form:has(#input), div:has(> #input) {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  div:has(> #input) {
+    background: #1e1f20 !important;
+    border: 1px solid #333537 !important;
+    border-radius: 28px !important;
+    padding: 6px 8px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    max-width: 760px !important;
+    margin: 0 auto !important;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.35) !important;
+    transition: border-color 0.2s, background 0.2s !important;
+  }
+  div:has(> #input):focus-within {
+    background: #242628 !important;
+    border-color: #5f6368 !important;
+  }
+  #input {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: #e3e3e3 !important;
+    font-size: 16px !important;
+    line-height: 24px !important;
+    padding: 8px 4px !important;
+    height: 40px !important;
+    max-height: 140px !important;
+    resize: none !important;
+    overflow-y: auto !important;
+  }
+  #input::placeholder {
+    color: #9aa0a6 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  div:has(> #input) button {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    border-radius: 50% !important;
+    border: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    transition: background 0.15s, transform 0.1s !important;
+  }
+  div:has(> #input) button:not(#send):not(#stop) {
+    background: transparent !important;
+    color: #c4c7c5 !important;
+  }
+  div:has(> #input) button:not(#send):not(#stop):hover {
+    background: rgba(255,255,255,0.08) !important;
+  }
+  #send {
+    background: #a8c7fa !important;
+    color: #062e6f !important;
+    box-shadow: none !important;
+  }
+  #send:hover {
+    background: #d3e3fd !important;
+  }
+  #stop {
+    background: #333537 !important;
+    color: #e3e3e3 !important;
+  }
+  #stop[style*="display:none"], #stop[style*="display: none"] {
+    display: none !important;
+  }
+  .note {
+    color: #8e918f !important;
+    font-size: 11px !important;
+    margin-top: 6px !important;
+  }
+
 </style>
 </head>
 <body>
@@ -610,7 +696,7 @@ button.send svg path,
 </section>
 <div class="bottom">
 <div class="img-preview-bar" id="imgPreviewBar"><img id="imgPreviewThumb" src=""/><span id="imgPreviewName" style="font-size:13px;color:#ccc">Photo</span><button type="button" class="img-remove-btn" onclick="clearSelectedImage()">✕</button></div><div class="inputbox"><div class="plus-wrap"><button type="button" class="plus-btn" onclick="toggleAttachMenu()"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button><div class="attach-menu" id="attachMenu"><button type="button" class="attach-item" onclick="openGalleryPicker()">🖼️ Gallery / Image</button><button type="button" class="attach-item" onclick="openCameraPicker()">📷 Camera</button><button type="button" class="attach-item" onclick="openDocPicker()">📄 File / PDF</button></div><input type="file" id="docInput" accept=".pdf,.txt,.csv,.json,.js,.py,.html,.md" style="display:none" onchange="handleDocFile(event)"/><input type="file" id="galleryInput" accept="image/*" style="display:none" onchange="handleImageFile(event)"/><input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handleImageFile(event)"/></div>
-<textarea id="input" rows="1" placeholder="Message VEDU AI..." onkeydown="handleKey(event)"></textarea>
+<textarea id="input" rows="1" placeholder="Ask VEDU AI" onkeydown="handleKey(event)"></textarea>
 <button type="button" class="voice-launch" onclick="openVoiceMode()" title="Voice Mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg></button><button class="send" id="send" onclick="(async()=>{if(!(await _checkImg()))sendMessage()})()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><button class="stop-button" id="stop" onclick="stopMessage()" style="display:none" title="Stop generating"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
 </div>
 <div class="note">VEDU AI can make mistakes. Check important information.</div>
@@ -633,7 +719,7 @@ button.send svg path,
   <button onclick="closeVoiceMode()" title="Minimize">⌄</button>
  </div>
  <div class="voice-inputbox">
-  <textarea id="voiceInput" rows="1" placeholder="Message VEDU AI..."></textarea>
+  <textarea id="voiceInput" rows="1" placeholder="Ask VEDU AI"></textarea>
   <button onclick="sendVoiceText()" title="Send">↑</button>
  </div>
 </div>
