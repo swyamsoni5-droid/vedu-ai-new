@@ -1756,114 +1756,26 @@ voiceStatus = function(text) {
 };
 
 
-/* Fast Chrome Speech-to-Text & Voice Reply Engine */
-let veduRec = null;
-let veduIsListening = false;
-
-function startVeduSpeech() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    voiceStatus("Browser mic support nahi hai");
+/* VEDU LIVE VOICE: use Gemini Live streaming microphone on Android and web.
+   Do not override this with browser SpeechRecognition; Android WebView support is inconsistent. */
+openVoiceMode = async function() {
+  const screen = document.getElementById("voiceScreen");
+  if (!screen) return;
+  voiceOpen = true;
+  screen.classList.add("open");
+  voiceStatus("VEDU Connecting...");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    voiceStatus("Mic unavailable: update Android System WebView and check app permissions.");
     return;
   }
-  if (veduRec) { try { veduRec.abort(); } catch(e){} }
-
-  veduRec = new SR();
-  veduRec.lang = "hi-IN";
-  veduRec.interimResults = true;
-  veduRec.continuous = false;
-
-  veduRec.onstart = () => {
-    veduIsListening = true;
+  if (liveSocket && liveSocket.readyState === WebSocket.OPEN && micOn) {
     voiceStatus("VEDU Listening...");
-    const sub = document.querySelector(".voice-sub");
-    if (sub) sub.innerText = "Boliye, main sun raha hoon...";
-  };
-
-  veduRec.onresult = async (event) => {
-    let interim = "";
-    let finalTxt = "";
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const t = event.results[i][0].transcript;
-      if (event.results[i].isFinal) finalTxt += t;
-      else interim += t;
-    }
-    const sub = document.querySelector(".voice-sub");
-    if (sub) sub.innerText = finalTxt || interim;
-
-    if (finalTxt.trim()) {
-      veduIsListening = false;
-      voiceStatus("VEDU Thinking...");
-      await askVeduByVoice(finalTxt.trim());
-    }
-  };
-
-  veduRec.onerror = (e) => {
-    veduIsListening = false;
-    voiceStatus("Mic Error: " + e.error);
-  };
-
-  veduRec.onend = () => {
-    veduIsListening = false;
-  };
-
-  veduRec.start();
-}
-
-async function askVeduByVoice(userText) {
-  try {
-    window.speechSynthesis.cancel();
-    history.push({ role: "user", text: userText });
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: history })
-    });
-    const data = await res.json();
-    const reply = data.reply || data.error || "Koi jawab nahi mila.";
-    history.push({ role: "model", text: reply });
-
-    const sub = document.querySelector(".voice-sub");
-    if (sub) sub.innerText = reply.slice(0, 140) + (reply.length > 140 ? "..." : "");
-    voiceStatus("VEDU Speaking...");
-
-    const clean = reply.replace(/[*#_\`]/g, "");
-    const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = "hi-IN";
-    utter.rate = 1.05;
-    utter.onend = () => {
-      if (document.getElementById("voiceScreen").classList.contains("open")) {
-        startVeduSpeech();
-      }
-    };
-    window.speechSynthesis.speak(utter);
-  } catch (err) {
-    voiceStatus("Connection error");
+    return;
   }
-}
-
-openVoiceMode = function() {
-  document.getElementById("voiceScreen").classList.add("open");
-  startVeduSpeech();
+  await connectLiveVoice();
 };
 
-toggleVoiceMic = function() {
-  window.speechSynthesis.cancel();
-  if (veduIsListening && veduRec) {
-    veduRec.stop();
-    voiceStatus("Mic Paused");
-  } else {
-    startVeduSpeech();
-  }
-};
-
-closeVoiceMode = function() {
-  window.speechSynthesis.cancel();
-  if (veduRec) { try { veduRec.abort(); } catch(e){} }
-  veduIsListening = false;
-  document.getElementById("voiceScreen").classList.remove("open");
-};
-
+/* Keep the original Live mic pause/resume and close handlers above. */
 let selectedImage=null;function toggleAttachMenu(){document.getElementById("attachMenu").classList.toggle("open")}document.addEventListener("click",e=>{if(!e.target.closest(".plus-wrap")){let m=document.getElementById("attachMenu");if(m)m.classList.remove("open")}});function openPluginsPanel(){document.getElementById("attachMenu").classList.remove("open");document.getElementById("vedu-plugins-modal").classList.add("open")}function openGalleryPicker(){document.getElementById("attachMenu").classList.remove("open");document.getElementById("galleryInput").click()}function openCameraPicker(){document.getElementById("attachMenu").classList.remove("open");document.getElementById("cameraInput").click()}function clearSelectedImage(){selectedImage=null;document.getElementById("imgPreviewBar").classList.remove("show");document.getElementById("imgPreviewThumb").src=""}
 function handleImageFile(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=e=>{let i=new Image();i.onload=()=>{let cv=document.createElement("canvas"),w=i.width,h=i.height,m=1024;if(w>m||h>m){if(w>h){h=Math.round(h*m/w);w=m}else{w=Math.round(w*m/h);h=m}}cv.width=w;cv.height=h;cv.getContext("2d").drawImage(i,0,0,w,h);let u=cv.toDataURL("image/jpeg",0.85);selectedImage={mimeType:"image/jpeg",data:u.split(",")[1],dataUrl:u};document.getElementById("imgPreviewThumb").src=u;document.getElementById("imgPreviewName").textContent=f.name||"Camera Photo";document.getElementById("imgPreviewBar").classList.add("show")};i.src=e.target.result};r.readAsDataURL(f);ev.target.value=""}const origSendMessage=sendMessage;sendMessage=async function(){if(!selectedImage)return origSendMessage();let t=input.value.trim()||"Is photo ke baare me batao";if(sendButton.disabled)return;welcome.style.display="none";let d=addMessage(t,"user");if(d){let im=document.createElement("img");im.src=selectedImage.dataUrl;im.className="chat-img-thumb";d.prepend(im)}history.push({role:"user",text:t,image:{mimeType:selectedImage.mimeType,data:selectedImage.data}});clearSelectedImage();if(typeof saveCurrentChat==="function")saveCurrentChat();input.value="";await requestReply();input.focus()};
 function openDocPicker(){document.getElementById("attachMenu").classList.remove("open");document.getElementById("docInput").click()}function handleDocFile(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=e=>{let b=e.target.result.split(",")[1],m=f.type||"text/plain";selectedImage={mimeType:m,data:b,dataUrl:""};document.getElementById("imgPreviewThumb").style.display="none";document.getElementById("imgPreviewName").textContent="📄 "+f.name;document.getElementById("imgPreviewBar").classList.add("show")};r.readAsDataURL(f);ev.target.value=""}
