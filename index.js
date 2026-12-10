@@ -96,6 +96,11 @@ app.post('/api/chat', async (c) => {
   try {
     const body = await c.req.json();
     const messages = body.messages;
+  if (Array.isArray(messages) && messages.length > 0 && typeof body.veduPrefix === "string" && body.veduPrefix.trim()) {
+    const first = messages[0];
+    if (first && typeof first.text === "string") first.text = body.veduPrefix + "\n\n" + first.text;
+    else if (first && typeof first.content === "string") first.content = body.veduPrefix + "\n\n" + first.content;
+  }
   if (Array.isArray(messages) && messages.length > 0 && (body.veduPrefix || "")) {
     const first = messages[0];
     if (first.text) first.text = body.veduPrefix + "\n" + first.text;
