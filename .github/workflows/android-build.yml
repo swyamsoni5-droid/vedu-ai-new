@@ -34,6 +34,23 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Add Android microphone permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />'
+          ]
+          for item in permissions:
+              if item not in s:
+                  s = s.replace('<application', item + '\\n    <application', 1)
+          p.write_text(s)
+          print("Microphone permissions added to AndroidManifest.xml")
+          PY
+
       - name: Configure Firebase Google Sign-In
         run: |
           mkdir -p android/app
