@@ -92,10 +92,31 @@ app.get('/api/health', (c) => {
   return c.json({ app: 'VEDU AI', status: 'online' });
 });
 
+
+const veduServerMem = [];
 app.post('/api/chat', async (c) => {
   try {
     const body = await c.req.json();
     const messages = body.messages;
+    if (Array.isArray(messages) && messages.length > 0) {
+      const last = messages[messages.length - 1];
+      const txt = ((last && (last.text || last.content)) || "").trim();
+      const m1 = txt.match(/(?:mera naam|my name is|main)\s+([a-zA-Z]{2,20})(?:\s+hai|\s+hoon|\s+hun|\b)/i);
+      if (m1 && m1[1] && !/^(kya|kaun|kaise|kyu|the|a|an|going|here)$/i.test(m1[1])) {
+        const fact = "User ka naam " + m1[1] + " hai";
+        if (!veduServerMem.includes(fact)) veduServerMem.push(fact);
+      }
+      if (/^(yaad rakhna|yaad rakh|remember)/i.test(txt)) {
+        const f = txt.replace(/^(yaad rakhna|yaad rakh|remember that|remember)[:\s,-]*/i, "").trim();
+        if (f && !veduServerMem.includes(f)) veduServerMem.push(f);
+      }
+      const allMem = [body.veduPrefix || "", veduServerMem.length ? "[Saved User Facts: " + veduServerMem.join("; ") + "]" : ""].filter(Boolean).join(" ");
+      if (allMem) {
+        if (typeof messages[0].text === "string") messages[0].text = allMem + "\n\n" + messages[0].text;
+        else if (typeof messages[0].content === "string") messages[0].content = allMem + "\n\n" + messages[0].content;
+      }
+    }
+
   if (Array.isArray(messages) && messages.length > 0 && typeof body.veduPrefix === "string" && body.veduPrefix.trim()) {
     const first = messages[0];
     if (first && typeof first.text === "string") first.text = body.veduPrefix + "\n\n" + first.text;
@@ -228,6 +249,30 @@ app.use('/api/*', async (c, next) => {
 });
 
 app.get('/', (c) => c.html(`<!DOCTYPE html>
+<style>
+#vedu-mem-btn{position:fixed;top:14px;right:64px;z-index:99999;background:#1e1f20;color:#e3e3e3;border:1px solid #444746;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:500;cursor:pointer}
+#vedu-gems-bar{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 6px;max-width:760px;margin:0 auto;scrollbar-width:none}
+#vedu-gems-bar::-webkit-scrollbar{display:none}
+.vedu-gem-pill{background:#1e1f20;color:#c4c7c5;border:1px solid #333537;border-radius:16px;padding:5px 12px;font-size:12.5px;white-space:nowrap;cursor:pointer}
+.vedu-gem-pill.active{background:#004a77;color:#c2e7ff;border-color:#7fcfff}
+#vedu-mem-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:100000;align-items:center;justify-content:center;padding:16px}
+#vedu-mem-box{background:#1e1f20;border:1px solid #333537;border-radius:20px;width:100%;max-width:420px;padding:18px;color:#e3e3e3;font-family:sans-serif}
+.vedu-mem-item{display:flex;justify-content:space-between;align-items:center;background:#131314;padding:8px 12px;border-radius:10px;margin-top:8px;font-size:13px;gap:8px}
+</style>
+<script>
+(function(){
+  var MODES={default:{label:"✨ Default",prompt:""},gym:{label:"💪 Gym Coach",prompt:"Act as a strict Indian Gym Coach."},coder:{label:"💻 Fast Coder",prompt:"Act as a senior developer."},creative:{label:"🎬 Creative Director",prompt:"Act as a creative director."}};
+  var curMode=localStorage.getItem("vedu_mode")||"default";
+  function getM(){try{return JSON.parse(localStorage.getItem("vedu_memories")||"[]");}catch(e){return[];}}
+  function setM(a){localStorage.setItem("vedu_memories",JSON.stringify(a));renM();}
+  function addF(f){f=(f||"").trim();if(!f)return;var a=getM();if(a.indexOf(f)===-1){a.push(f);setM(a);}}
+  window.delVM=function(i){var a=getM();a.splice(i,1);setM(a);};
+  function renM(){var l=document.getElementById("vedu-mem-list"),b=document.getElementById("vedu-mem-btn"),a=getM();if(b)b.textContent="🧠 Memory ("+a.length+")";if(l)l.innerHTML=a.length?a.map(function(m,i){return"<div class=\"vedu-mem-item\"><span>"+m.replace(/</g,"&lt;")+"</span><button onclick=\"delVM("+i+")\" style=\"background:none;border:none;color:#f28b82;cursor:pointer\">🗑️</button></div>";}).join(""):"<div style=\"color:#8e918f;font-size:12px;margin-top:10px\">Koi memory nahi hai.</div>";}
+  var of=window.fetch;
+  window.fetch=async function(u,o){if(typeof u==="string"&&u.indexOf("/api/chat")!==-1&&o&&o.body){try{var d=JSON.parse(o.body);if(Array.isArray(d.messages)&&d.messages.length){var last=d.messages[d.messages.length-1],t=((last&&(last.text||last.content))||"").trim();if(/^(yaad rakhna|yaad rakh|remember)/i.test(t))addF(t.replace(/^(yaad rakhna|yaad rakh|remember that|remember)[:\s,-]*/i,""));var m1=t.match(/(?:mera naam|my name is|main)\s+([a-zA-Z]{2,20})(?:\s+hai|\s+hoon|\s+hun|\b)/i);if(m1&&m1[1]&&!/^(kya|kaun|kaise|kyu|the|a|an|going|here)$/i.test(m1[1]))addF("User ka naam "+m1[1]+" hai");var ms=getM(),mp=(MODES[curMode]&&MODES[curMode].prompt)||"",p="";if(mp)p+="[Mode: "+mp+"] ";if(ms.length)p+="[User Memory: "+ms.join("; ")+"]";if(p){d.veduPrefix=p;o.body=JSON.stringify(d);}}}catch(e){}}return of.apply(this,arguments);};
+  setInterval(function(){if(!document.body)return;if(!document.getElementById("vedu-mem-modal")){var md=document.createElement("div");md.id="vedu-mem-modal";md.onclick=function(e){if(e.target===md)md.style.display="none";};md.innerHTML="<div id=\"vedu-mem-box\"><div style=\"display:flex;justify-content:space-between;margin-bottom:10px\"><strong>🧠 VEDU AI Memory</strong><button onclick=\"document.getElementById('vedu-mem-modal').style.display='none'\" style=\"background:none;border:none;color:#9aa0a6;font-size:18px\">✕</button></div><div style=\"display:flex;gap:6px\"><input id=\"vedu-mem-input\" placeholder=\"Mera naam Swyam hai...\" style=\"flex:1;background:#131314;border:1px solid #333537;border-radius:10px;padding:8px;color:#e3e3e3\"><button id=\"vedu-mem-save\" style=\"background:#a8c7fa;color:#062e6f;border:none;border-radius:10px;padding:0 14px;font-weight:600\">Save</button></div><div id=\"vedu-mem-list\" style=\"max-height:200px;overflow-y:auto;margin-top:8px\"></div></div>";document.body.appendChild(md);document.getElementById("vedu-mem-save").onclick=function(){var i=document.getElementById("vedu-mem-input");addF(i.value);i.value="";};}if(!document.getElementById("vedu-mem-btn")){var b=document.createElement("button");b.id="vedu-mem-btn";b.onclick=function(){renM();document.getElementById("vedu-mem-modal").style.display="flex";};document.body.appendChild(b);renM();}var inp=document.getElementById("input"),w=inp&&inp.parentElement;if(w&&!document.getElementById("vedu-gems-bar")){var bar=document.createElement("div");bar.id="vedu-gems-bar";Object.keys(MODES).forEach(function(k){var p=document.createElement("button");p.type="button";p.className="vedu-gem-pill"+(curMode===k?" active":"");p.textContent=MODES[k].label;p.onclick=function(){curMode=k;localStorage.setItem("vedu_mode",k);document.querySelectorAll(".vedu-gem-pill").forEach(function(x){x.classList.remove("active");});p.classList.add("active");};bar.appendChild(p);});w.parentNode.insertBefore(bar,w);}},800);
+})();
+</script>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
