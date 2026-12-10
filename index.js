@@ -96,6 +96,11 @@ app.post('/api/chat', async (c) => {
   try {
     const body = await c.req.json();
     const messages = body.messages;
+  if (Array.isArray(messages) && messages.length > 0 && (body.veduPrefix || "")) {
+    const first = messages[0];
+    if (first.text) first.text = body.veduPrefix + "\n" + first.text;
+    else if (first.content) first.content = body.veduPrefix + "\n" + first.content;
+  }
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return c.json({ error: 'Message required' }, 400);
@@ -1843,7 +1848,7 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
       });
       inpWrap.parentNode.insertBefore(bar, inpWrap);
     }
-    const prof = document.getElementById("gemini-profile-wrap");
+    const prof = document.getElementById("gemini-profile-wrap") || document.querySelector("header button:last-child, .header button:last-child, nav button:last-child");
     if(prof && !document.getElementById("vedu-mem-btn")){
       const mb = document.createElement("button");
       mb.id = "vedu-mem-btn";
@@ -1876,15 +1881,7 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
 ";
           if(mems.length) prefix += "[User Saved Memories - always remember these facts about the user: " + mems.join("; ") + "]
 ";
-          if(prefix && data.messages[0]){
-            const cloned = JSON.parse(JSON.stringify(data.messages));
-            if(cloned[0].text) cloned[0].text = prefix + "
-" + cloned[0].text;
-            else if(cloned[0].content) cloned[0].content = prefix + "
-" + cloned[0].content;
-            data.messages = cloned;
-            opts.body = JSON.stringify(data);
-          }
+          if(prefix){ data.veduPrefix = prefix; opts.body = JSON.stringify(data); }
         }
       } catch(e){}
     }
