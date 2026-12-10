@@ -1146,14 +1146,51 @@ button.send svg path,
   }
   #attachMenu .attach-glow-label{margin-left:auto!important;position:static!important}
 }
+
+/* VEDU classic sidebar refresh */
+.sidebar{width:280px!important;max-width:86vw;background:#202020!important;padding:22px 18px 18px!important;border-right:1px solid #343434;gap:0}
+.vedu-side-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 20px}
+.vedu-side-head .logo{font-size:25px;padding:8px 4px;color:#f1f1f1;letter-spacing:-.5px}
+.vedu-side-close{width:36px;height:36px;border:1px solid #414141;border-radius:50%;background:transparent;color:#ddd;font-size:23px}
+.sidebar .new{display:flex;align-items:center;gap:12px;background:#292929;border:1px solid #414141;border-radius:13px;padding:12px 14px;font-size:15px;color:#eee}
+.vedu-side-section{display:flex;flex-direction:column;gap:4px;margin-top:20px}
+.vedu-side-link{width:100%;display:flex;align-items:center;gap:15px;min-height:48px;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:#e5e5e5;text-align:left;font-size:15px;font-weight:500}
+.vedu-side-link:active,.vedu-side-link:hover{background:#303030}
+.vedu-side-ico{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;color:#e6e6e6}
+.vedu-side-ico svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vedu-side-divider{height:1px;background:#414141;margin:20px 4px 16px}
+.sidebar .history{margin:0 4px 9px;color:#aaa;font-size:12px;font-weight:600;letter-spacing:.3px}
+.sidebar .history-list{max-height:none;flex:1;min-height:60px;overflow-y:auto}
+.vedu-side-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding:14px 2px 0;border-top:1px solid #393939}
+.vedu-side-chat{display:flex;align-items:center;gap:10px;background:#3b82f6;color:#fff;border:0;border-radius:28px;padding:11px 22px;font-size:15px;font-weight:600}
+.vedu-side-chat .vedu-side-ico{color:#fff}
+.vedu-side-account{width:44px;height:44px;border-radius:50%;border:1px solid #555;background:#555f61;color:#fff;font-size:16px;font-weight:600}
+@media(max-width:650px){.sidebar{left:-290px!important;transition:left .22s ease!important}.sidebar.open{left:0!important}.main{width:100%}}
+#vedu-side-modal{display:none;position:fixed;inset:0;z-index:100700;background:#0009;align-items:center;justify-content:center;padding:18px}
+#vedu-side-modal.open{display:flex}
+#vedu-side-modal .side-modal-card{width:100%;max-width:420px;max-height:75dvh;overflow:auto;background:#242424;border:1px solid #444;border-radius:18px;padding:18px;color:#eee;box-shadow:0 16px 45px #0009}
+#vedu-side-modal h3{margin:0 0 14px;font-size:17px}
+#vedu-side-modal button,#vedu-side-modal select{background:#303030;color:#eee;border:1px solid #505050;border-radius:10px;padding:10px 12px}
+#vedu-side-modal .side-modal-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid #ffffff12;font-size:13px}
+body.vedu-light{background:#f5f5f5;color:#202020}body.vedu-light .main,body.vedu-light .messages{background:#f5f5f5;color:#202020}body.vedu-light .sidebar{background:#fff!important;color:#222}body.vedu-light .vedu-side-link{color:#222}body.vedu-light .vedu-side-ico{color:#333}body.vedu-light .top{background:#fff;color:#222;border-color:#ddd}body.vedu-light .inputbox{background:#fff;border-color:#ddd}body.vedu-light textarea{color:#222}
 </style>
 </head>
 <body>
 <div class="app">
-<aside class="sidebar" id="sidebar"><div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button type="button" onclick="toggleMenu()" style="background:#2d2f31;color:#fff;border:none;border-radius:50%;width:32px;height:32px;font-size:16px;cursor:pointer">✕</button></div>
-<div class="logo">✦ VEDU AI</div>
-<button class="new" onclick="newChat()">＋ New chat</button>
-<div class="history">Your conversations</div><div id="historyList" class="history-list"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="vedu-side-head"><div class="logo">VEDU AI</div><button class="vedu-side-close" type="button" onclick="toggleMenu()" aria-label="Close sidebar">×</button></div>
+  <button class="new" onclick="newChat()"><span class="vedu-side-ico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>New chat</button>
+  <div class="vedu-side-section">
+    <button class="vedu-side-link" onclick="veduSidebarAction('images')"><span class="vedu-side-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="m5 15 4-4 3 3 2-2 3 3"/><path d="M9 7h.01"/><path d="M8 19h12a1 1 0 0 0 1-1V8"/></svg></span>Images</button>
+    <button class="vedu-side-link" onclick="veduSidebarAction('library')"><span class="vedu-side-ico"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h3v18H6a2 2 0 0 1-2-2zM11 3h4v18h-4zM17 3h1a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-1z"/></svg></span>Library</button>
+    <button class="vedu-side-link" onclick="veduSidebarAction('customize')"><span class="vedu-side-ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></span>Customize</button>
+    <button class="vedu-side-link" onclick="veduSidebarAction('projects')"><span class="vedu-side-ico"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Projects</button>
+    <button class="vedu-side-link" onclick="veduSidebarAction('remote')"><span class="vedu-side-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 20h8M12 16v4M5 23h14"/></svg></span>Remote</button>
+    <button class="vedu-side-link" onclick="veduSidebarAction('explore')"><span class="vedu-side-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Explore</button>
+  </div>
+  <div class="vedu-side-divider"></div>
+  <div class="history">Your conversations</div><div id="historyList" class="history-list"></div>
+  <div class="vedu-side-bottom"><button class="vedu-side-chat" onclick="newChat()"><span class="vedu-side-ico"><svg viewBox="0 0 24 24"><path d="M12 20H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4"/><path d="m14 18 6-6 2 2-6 6-3 1z"/></svg></span>Chat</button><button class="vedu-side-account" onclick="document.getElementById('gemini-avatar-btn')?.click()">S</button></div>
 </aside>
 <main class="main">
 <header class="top">
@@ -2319,6 +2356,36 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
  const originalRender=window.renderChatList;
  if(typeof originalRender==='function'){window.renderChatList=function(){if(typeof chats==='undefined')return;const keep=chats;chats=chats.filter(function(c){return !c.archived});chats.sort(function(a,b){return Number(!!b.pinned)-Number(!!a.pinned)});originalRender();chats=keep}}
 })();
+</script>
+
+<div id="vedu-side-modal" onclick="if(event.target===this)this.classList.remove('open')"><div class="side-modal-card"><button style="float:right" onclick="document.getElementById('vedu-side-modal').classList.remove('open')">Close</button><h3 id="vedu-side-modal-title">VEDU AI</h3><div id="vedu-side-modal-content"></div></div></div>
+<script>
+function veduShowSideModal(title,html){const m=document.getElementById('vedu-side-modal');document.getElementById('vedu-side-modal-title').textContent=title;document.getElementById('vedu-side-modal-content').innerHTML=html;m.classList.add('open')}
+function veduSidebarAction(which){
+ const side=document.getElementById('sidebar');side.classList.remove('open');
+ if(which==='images'){input.value='Create an image: ';input.focus();return}
+ if(which==='remote'){if(typeof openVoiceMode==='function')openVoiceMode();else alert('Remote voice is not available yet.');return}
+ if(which==='explore'){if(typeof openPluginsPanel==='function')openPluginsPanel();else alert('Explore is not available yet.');return}
+ if(which==='library'){
+  const files=[];(chats||[]).forEach(c=>(c.messages||[]).forEach(m=>{if(m.image)files.push({title:c.title||'Chat attachment',name:m.image.name||'Image / file',data:m.image.dataUrl||''})}));
+  const html=files.length?files.map((f,i)=>'<div class="side-modal-row"><span>'+String(f.name).replace(/[<>&"]/g,'')+' · '+String(f.title).replace(/[<>&"]/g,'')+'</span><button onclick="veduOpenLibraryFile('+i+')">Open</button></div>').join(''):'<p style="color:#aaa;font-size:13px">Uploaded images and files from saved chats will appear here.</p>';
+  window.veduLibraryFiles=files;veduShowSideModal('Library',html);return;
+ }
+ if(which==='projects'){
+  let projects=[];try{projects=JSON.parse(localStorage.getItem('veduProjects')||'[]')}catch(e){}
+  const html='<button onclick="veduCreateProject()">＋ New project</button><div id="vedu-project-list">'+(projects.length?projects.map((p,i)=>'<div class="side-modal-row"><span>'+String(p.name).replace(/[<>&"]/g,'')+'</span><button onclick="veduOpenProject('+i+')">Open</button></div>').join(''):'<p style="color:#aaa;font-size:13px">Your projects will appear here.</p>')+'</div>';
+  veduShowSideModal('Projects',html);return;
+ }
+ if(which==='customize'){
+  const light=document.body.classList.contains('vedu-light');
+  veduShowSideModal('Customize','<p style="font-size:13px;color:#aaa">Appearance</p><button onclick="veduSetTheme(\'dark\')">Dark</button> <button onclick="veduSetTheme(\'light\')">Light</button><p style="font-size:12px;color:#999;margin-top:12px">Current: '+(light?'Light':'Dark')+'</p>');return;
+ }
+}
+function veduOpenLibraryFile(i){const f=(window.veduLibraryFiles||[])[i];if(!f)return;if(f.data){const w=window.open();if(w){const im=w.document.createElement('img');im.src=f.data;im.style.maxWidth='100%';w.document.body.appendChild(im)}}else alert('Is file ka preview saved nahi hai.')}
+function veduCreateProject(){const name=prompt('Project name:');if(!name||!name.trim())return;let p=[];try{p=JSON.parse(localStorage.getItem('veduProjects')||'[]')}catch(e){}p.push({name:name.trim(),created:Date.now()});localStorage.setItem('veduProjects',JSON.stringify(p));veduSidebarAction('projects')}
+function veduOpenProject(i){let p=[];try{p=JSON.parse(localStorage.getItem('veduProjects')||'[]')}catch(e){}const item=p[i];if(!item)return;document.getElementById('vedu-side-modal').classList.remove('open');newChat();input.value='Let us work on my project: '+item.name;input.focus()}
+function veduSetTheme(theme){document.body.classList.toggle('vedu-light',theme==='light');localStorage.setItem('veduTheme',theme);document.getElementById('vedu-side-modal').classList.remove('open')}
+(function(){if(localStorage.getItem('veduTheme')==='light')document.body.classList.add('vedu-light')})();
 </script>
 </body>
 
