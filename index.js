@@ -917,6 +917,34 @@ button.send svg path,
  #chat .message-more-menu{right:0!important;max-width:calc(100vw - 34px)!important}
 }
 </style>
+<style id="vedu-chat-vertical-balance">
+/* Center short conversations; let long conversations grow from the top */
+#messages.messages{
+ display:flex!important;
+ flex-direction:column!important;
+ justify-content:flex-start!important;
+ align-items:stretch!important;
+ overflow-y:auto!important;
+ min-height:0!important;
+}
+#messages #chat.chat{
+ flex:0 0 auto!important;
+ width:100%!important;
+ max-width:760px!important;
+ min-height:0!important;
+ height:auto!important;
+ margin-top:auto!important;
+ margin-bottom:auto!important;
+ align-self:center!important;
+ justify-content:flex-start!important;
+}
+#messages #chat .msg{flex-shrink:0!important}
+#messages #chat .message-actions{flex-shrink:0!important}
+@media(max-width:650px){
+ #messages.messages{padding:16px 15px 172px!important}
+ #messages #chat.chat{max-width:100%!important}
+}
+</style>
 </head>
 <body>
 <div class="app">
