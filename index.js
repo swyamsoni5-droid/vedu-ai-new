@@ -2239,6 +2239,55 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
 
 
 <script src="/vedu-ext.js?v=5"></script>
+
+<style id="vedu-chat-tools-style">
+#vedu-header-tools{margin-left:auto;display:flex;align-items:center;gap:8px;position:relative;flex:0 0 auto}
+#vedu-header-more{width:36px;height:36px;border-radius:50%;border:1px solid #393b45;background:rgba(35,36,45,.88);color:#e7e7ee;display:grid;place-items:center;font-size:21px;line-height:1;cursor:pointer}
+#vedu-header-more:active{transform:scale(.95)}
+#vedu-header-menu{display:none;position:absolute;right:0;top:44px;width:min(270px,calc(100vw - 28px));max-height:min(70dvh,520px);overflow:auto;padding:7px;background:rgba(31,32,41,.98);border:1px solid #41424e;border-radius:17px;box-shadow:0 16px 42px #0009;backdrop-filter:blur(18px);z-index:100500}
+#vedu-header-menu.open{display:block}
+#vedu-header-menu button{width:100%;display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 12px;background:transparent;border:0;border-radius:11px;color:#e8e8ef;text-align:left;font-size:14px}
+#vedu-header-menu button:active,#vedu-header-menu button:hover{background:#383946}
+#vedu-header-menu svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+#vedu-tool-modal{display:none;position:fixed;inset:0;z-index:100600;background:#0009;align-items:center;justify-content:center;padding:18px}
+#vedu-tool-modal.open{display:flex}
+#vedu-tool-card{width:100%;max-width:430px;max-height:75dvh;overflow:auto;background:#20212a;border:1px solid #444653;border-radius:18px;padding:16px;color:#eee;box-shadow:0 18px 50px #000a}
+#vedu-tool-card h3{font-size:16px;font-weight:600;margin:0 0 12px}
+#vedu-tool-card input{width:100%;background:#15161d;border:1px solid #484a57;border-radius:11px;padding:12px;color:#fff;font-size:15px;outline:none}
+.vedu-tool-result{padding:11px 9px;border-bottom:1px solid #ffffff12;font-size:13px;color:#e7e7ef;overflow-wrap:anywhere}
+.vedu-tool-result button{background:transparent;border:0;color:#c9b8ff;font-size:13px;padding:5px}
+#vedu-tool-close{float:right;background:transparent;border:0;color:#bbb;font-size:22px;padding:0 5px}
+@media(max-width:650px){.top{gap:10px!important;padding-left:12px!important;padding-right:12px!important}#vedu-header-tools{gap:5px}#vedu-header-more{width:34px;height:34px}.topname{white-space:nowrap}}
+</style>
+<div id="vedu-tool-modal"><div id="vedu-tool-card"><button id="vedu-tool-close" type="button" aria-label="Close">×</button><h3 id="vedu-tool-title">Search chats</h3><input id="vedu-tool-search" placeholder="Search conversations..." autocomplete="off"><div id="vedu-tool-results"></div></div></div>
+<script>
+(function(){
+ const topBar=document.querySelector('.top');
+ if(!topBar || document.getElementById('vedu-header-tools')) return;
+ const wrap=document.createElement('div');wrap.id='vedu-header-tools';
+ const more=document.createElement('button');more.id='vedu-header-more';more.type='button';more.title='Chat tools';more.setAttribute('aria-label','Chat tools');more.textContent='⋮';
+ const menu=document.createElement('div');menu.id='vedu-header-menu';
+ const icon={search:'<svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>',lock:'<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',pin:'<svg viewBox="0 0 24 24"><path d="m16 3 5 5-4 1-4 4-1 5-2-2-4 4-1-1 4-4-2-2 5-1 4-4z"/></svg>',archive:'<svg viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/></svg>',share:'<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2m-6.6 9 6.6 4.1"/></svg>',files:'<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>'};
+ function add(label,ico,fn){const b=document.createElement('button');b.type='button';b.innerHTML=ico+'<span>'+label+'</span>';b.addEventListener('click',function(e){e.stopPropagation();menu.classList.remove('open');fn()});menu.appendChild(b)}
+ function activeItem(){return typeof chats!=='undefined'&&typeof currentChatId!=='undefined'?chats.find(function(c){return c.id===currentChatId}):null}
+ function showModal(title,placeholder,items,action){const modal=document.getElementById('vedu-tool-modal'),head=document.getElementById('vedu-tool-title'),field=document.getElementById('vedu-tool-search'),out=document.getElementById('vedu-tool-results');head.textContent=title;field.placeholder=placeholder||'';field.value='';out.innerHTML='';function draw(q){out.innerHTML='';const filtered=items().filter(function(x){return (x.label||'').toLowerCase().includes(q.toLowerCase())});if(!filtered.length){out.textContent='No results found';return}filtered.forEach(function(x){const row=document.createElement('div');row.className='vedu-tool-result';row.textContent=x.label;const b=document.createElement('button');b.textContent='Open';b.onclick=function(){modal.classList.remove('open');action(x)};row.appendChild(b);out.appendChild(row)})}field.oninput=function(){draw(field.value)};draw('');modal.classList.add('open');if(placeholder)field.focus()}
+ add('Search chats',icon.search,function(){showModal('Search conversations','Search chats...',function(){return (typeof chats==='undefined'?[]:chats).filter(function(c){return !c.archived}).map(function(c){return {label:c.title||'New chat',id:c.id}})},function(x){if(typeof openChat==='function')openChat(x.id)})});
+ add('Lock / unlock chat',icon.lock,function(){const item=activeItem();if(!item){alert('Pehle ek chat open karein.');return}if(item.locked){const p=prompt('Chat unlock karne ke liye PIN daalein');if(p===null)return;if(p!==localStorage.getItem('veduChatPin')){alert('Wrong PIN');return}item.locked=false}else{let pin=localStorage.getItem('veduChatPin');if(!pin){pin=prompt('4-8 digit ka chat PIN banayein');if(!pin)return;if(!/^\\d{4,8}$/.test(pin)){alert('PIN 4 se 8 digits ka hona chahiye.');return}localStorage.setItem('veduChatPin',pin)}const p=prompt('Is chat ko lock karne ke liye PIN confirm karein');if(p!==pin){alert('PIN match nahi hua');return}item.locked=true}localStorage.setItem('veduChats',JSON.stringify(chats));if(typeof renderChatList==='function')renderChatList();alert(item.locked?'Chat locked':'Chat unlocked')});
+ add('Pin / unpin chat',icon.pin,function(){const item=activeItem();if(!item){alert('Pehle ek chat open karein.');return}item.pinned=!item.pinned;localStorage.setItem('veduChats',JSON.stringify(chats));if(typeof renderChatList==='function')renderChatList();alert(item.pinned?'Chat pinned':'Chat unpinned')});
+ add('Archive chat',icon.archive,function(){const item=activeItem();if(!item){alert('Pehle ek chat open karein.');return}item.archived=true;localStorage.setItem('veduChats',JSON.stringify(chats));if(typeof renderChatList==='function')renderChatList();if(typeof newChat==='function')newChat()});
+ add('Share chat',icon.share,async function(){if(typeof history==='undefined'||!history.length){alert('Share karne ke liye chat khaali hai.');return}const body=history.map(function(m){return (m.role==='user'?'You: ':'VEDU AI: ')+(m.text||'[attachment]')}).join('\n\n');try{if(navigator.share)await navigator.share({title:'VEDU AI conversation',text:body});else if(navigator.clipboard){await navigator.clipboard.writeText(body);alert('Chat copied. Ab share kar sakte hain.')}else alert('Sharing not available on this device.')}catch(e){}});
+ add('Uploaded files',icon.files,function(){showModal('Uploaded files','Search uploaded files...',function(){const all=[];const sources=[];if(typeof history!=='undefined')sources.push({title:'Current chat',messages:history});if(typeof chats!=='undefined')chats.forEach(function(c){sources.push({title:c.title,messages:c.messages||[]})});sources.forEach(function(c){(c.messages||[]).forEach(function(m){if(m.image)all.push({label:(c.title||'Chat')+' — '+(m.image.name||'Image / attachment'),data:m.image.dataUrl||''})})});return all.map(function(x,i){return {label:x.label+' ('+(i+1)+')',data:x.data}})},function(x){if(x.data){const w=window.open();if(w){const im=w.document.createElement('img');im.src=x.data;im.style.maxWidth='100%';w.document.body.appendChild(im)}}else alert('Attachment metadata mila, lekin file preview saved nahi hai.')})});
+ wrap.appendChild(more);wrap.appendChild(menu);topBar.appendChild(wrap);
+ more.addEventListener('click',function(e){e.stopPropagation();menu.classList.toggle('open')});
+ document.addEventListener('click',function(e){if(!wrap.contains(e.target))menu.classList.remove('open')});
+ document.getElementById('vedu-tool-close').onclick=function(){document.getElementById('vedu-tool-modal').classList.remove('open')};
+ document.getElementById('vedu-tool-modal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open')});
+ const originalOpen=window.openChat;
+ if(typeof originalOpen==='function'){window.openChat=function(id){const item=typeof chats!=='undefined'?chats.find(function(c){return c.id===id}):null;if(item&&item.locked){const p=prompt('Locked chat — PIN daalein');if(p!==localStorage.getItem('veduChatPin')){alert('Wrong PIN');return}}return originalOpen(id)}}
+ const originalRender=window.renderChatList;
+ if(typeof originalRender==='function'){window.renderChatList=function(){if(typeof chats==='undefined')return;const keep=chats;chats=chats.filter(function(c){return !c.archived});chats.sort(function(a,b){return Number(!!b.pinned)-Number(!!a.pinned)});originalRender();chats=keep}}
+})();
+</script>
 </body>
 
 </html>`));
