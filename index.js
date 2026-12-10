@@ -2257,7 +2257,26 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
 .vedu-tool-result{padding:11px 9px;border-bottom:1px solid #ffffff12;font-size:13px;color:#e7e7ef;overflow-wrap:anywhere}
 .vedu-tool-result button{background:transparent;border:0;color:#c9b8ff;font-size:13px;padding:5px}
 #vedu-tool-close{float:right;background:transparent;border:0;color:#bbb;font-size:22px;padding:0 5px}
-@media(max-width:650px){.top{gap:10px!important;padding-left:12px!important;padding-right:12px!important}#vedu-header-tools{gap:5px}#vedu-header-more{width:34px;height:34px}.topname{white-space:nowrap}}
+@media(max-width:650px){
+  .top{display:flex!important;align-items:center!important;gap:7px!important;padding-left:12px!important;padding-right:10px!important;min-width:0!important;overflow:visible!important}
+  .top>.menu{order:1!important;flex:0 0 30px!important;width:30px!important}
+  .top>.topname{order:2!important;flex:0 0 auto!important;white-space:nowrap!important;font-size:16px!important}
+  #vedu-mem-btn{order:3!important;margin:0!important;max-width:104px!important;min-width:0!important;font-size:11px!important;padding:6px 8px!important}
+  #gemini-profile-wrap{order:4!important;position:static!important;top:auto!important;right:auto!important;z-index:10020!important;margin:0!important;flex:0 0 36px!important;width:36px!important}
+  #gemini-avatar-btn{position:static!important;width:36px!important;height:36px!important}
+  #vedu-header-tools{order:5!important;margin-left:0!important;gap:0!important;flex:0 0 32px!important;width:32px!important}
+  #vedu-header-more{width:32px!important;height:34px!important;font-size:20px!important}
+  #vedu-header-menu{right:0!important;top:42px!important;width:min(270px,calc(100vw - 24px))!important}
+}
+@media(max-width:380px){
+  .top{gap:5px!important;padding-left:9px!important;padding-right:8px!important}
+  .top>.topname{font-size:15px!important}
+  #vedu-mem-btn{max-width:88px!important;font-size:10px!important;padding:6px 6px!important}
+  #gemini-profile-wrap{flex-basis:32px!important;width:32px!important}
+  #gemini-avatar-btn{width:32px!important;height:32px!important}
+  #vedu-header-tools{flex-basis:30px!important;width:30px!important}
+  #vedu-header-more{width:30px!important;height:32px!important}
+}
 </style>
 <div id="vedu-tool-modal"><div id="vedu-tool-card"><button id="vedu-tool-close" type="button" aria-label="Close">×</button><h3 id="vedu-tool-title">Search chats</h3><input id="vedu-tool-search" placeholder="Search conversations..." autocomplete="off"><div id="vedu-tool-results"></div></div></div>
 <script>
