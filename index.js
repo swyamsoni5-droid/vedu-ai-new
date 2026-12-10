@@ -1707,6 +1707,192 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
     });
   })();
 </script>
+
+<style>
+  #vedu-gems-bar {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px 12px 6px;
+    max-width: 760px;
+    margin: 0 auto;
+    scrollbar-width: none;
+  }
+  #vedu-gems-bar::-webkit-scrollbar { display: none; }
+  .vedu-gem-pill {
+    background: #1e1f20;
+    color: #c4c7c5;
+    border: 1px solid #333537;
+    border-radius: 16px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .vedu-gem-pill.active {
+    background: #004a77;
+    color: #c2e7ff;
+    border-color: #7fcfff;
+  }
+  #vedu-mem-btn {
+    background: #1e1f20;
+    color: #c4c7c5;
+    border: 1px solid #333537;
+    border-radius: 20px;
+    padding: 5px 11px;
+    font-size: 12.5px;
+    cursor: pointer;
+    margin-right: 8px;
+  }
+  #vedu-mem-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 99999;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #vedu-mem-box {
+    background: #1e1f20;
+    border: 1px solid #333537;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 420px;
+    padding: 18px;
+    color: #e3e3e3;
+  }
+  .vedu-mem-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #131314;
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-top: 8px;
+    font-size: 13px;
+    gap: 8px;
+  }
+</style>
+<div id="vedu-mem-modal" onclick="if(event.target===this)this.style.display='none'">
+  <div id="vedu-mem-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:16px;">🧠 VEDU AI Memory</strong>
+      <button onclick="document.getElementById('vedu-mem-modal').style.display='none'" style="background:none;border:none;color:#9aa0a6;font-size:18px;cursor:pointer;">✕</button>
+    </div>
+    <div style="font-size:12px;color:#9aa0a6;margin-bottom:10px;">Jo yahan save hai, VEDU AI har nayi chat mein yaad rakhega (ya chat mein "yaad rakhna..." likho).</div>
+    <div style="display:flex;gap:6px;">
+      <input id="vedu-mem-input" placeholder="Nayi baat save karo..." style="flex:1;background:#131314;border:1px solid #333537;border-radius:10px;padding:8px 10px;color:#e3e3e3;font-size:13px;outline:none;">
+      <button onclick="addVeduMem()" style="background:#a8c7fa;color:#062e6f;border:none;border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer;">Save</button>
+    </div>
+    <div id="vedu-mem-list" style="max-height:220px;overflow-y:auto;margin-top:8px;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const MODES = {
+    default: { label: "✨ Default", prompt: "" },
+    gym: { label: "💪 Gym Coach", prompt: "Act as a strict, practical Indian Gym & Nutrition Coach. Focus on muscle hypertrophy, fat loss, Indian diet macros, and workout form. Keep advice direct and actionable." },
+    coder: { label: "💻 Fast Coder", prompt: "Act as a senior full-stack developer. Give clean, copy-paste-ready working code with minimal fluff and exact commands." },
+    creative: { label: "🎬 Creative Director", prompt: "Act as a cinematic creative director and AI prompt engineer. Craft vivid, high-impact visual prompts, hooks, and scripts." }
+  };
+  let currentMode = localStorage.getItem("vedu_mode") || "default";
+  function getMems(){ try { return JSON.parse(localStorage.getItem("vedu_memories") || "[]"); } catch(e){ return []; } }
+  function setMems(arr){ localStorage.setItem("vedu_memories", JSON.stringify(arr)); renderMems(); }
+  window.addVeduMem = function(){
+    const inp = document.getElementById("vedu-mem-input");
+    const val = (inp.value || "").trim();
+    if(!val) return;
+    const arr = getMems();
+    if(!arr.includes(val)) arr.push(val);
+    setMems(arr);
+    inp.value = "";
+  };
+  window.delVeduMem = function(idx){
+    const arr = getMems();
+    arr.splice(idx, 1);
+    setMems(arr);
+  };
+  function renderMems(){
+    const list = document.getElementById("vedu-mem-list");
+    const btn = document.getElementById("vedu-mem-btn");
+    const arr = getMems();
+    if(btn) btn.textContent = "🧠 Memory (" + arr.length + ")";
+    if(!list) return;
+    list.innerHTML = arr.length ? arr.map((m, i) => "<div class='vedu-mem-item'><span>" + m.replace(/</g,"&lt;") + "</span><button onclick='delVeduMem(" + i + ")' style='background:none;border:none;color:#f28b82;cursor:pointer;'>🗑️</button></div>").join("") : "<div style='color:#8e918f;font-size:12px;margin-top:10px;'>Abhi koi memory saved nahi hai.</div>";
+  }
+  function initUI(){
+    const inpWrap = document.querySelector("div:has(> #input)");
+    if(inpWrap && !document.getElementById("vedu-gems-bar")){
+      const bar = document.createElement("div");
+      bar.id = "vedu-gems-bar";
+      Object.keys(MODES).forEach(k => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "vedu-gem-pill" + (currentMode === k ? " active" : "");
+        b.textContent = MODES[k].label;
+        b.onclick = () => {
+          currentMode = k;
+          localStorage.setItem("vedu_mode", k);
+          document.querySelectorAll(".vedu-gem-pill").forEach(x => x.classList.remove("active"));
+          b.classList.add("active");
+        };
+        bar.appendChild(b);
+      });
+      inpWrap.parentNode.insertBefore(bar, inpWrap);
+    }
+    const prof = document.getElementById("gemini-profile-wrap");
+    if(prof && !document.getElementById("vedu-mem-btn")){
+      const mb = document.createElement("button");
+      mb.id = "vedu-mem-btn";
+      mb.type = "button";
+      mb.onclick = () => { renderMems(); document.getElementById("vedu-mem-modal").style.display = "flex"; };
+      prof.parentNode.insertBefore(mb, prof);
+      renderMems();
+    }
+  }
+  setInterval(initUI, 800);
+  const origFetch = window.fetch;
+  window.fetch = async function(url, opts){
+    if(typeof url === "string" && url.includes("/api/chat") && opts && opts.body){
+      try {
+        const data = JSON.parse(opts.body);
+        if(Array.isArray(data.messages) && data.messages.length > 0){
+          const last = data.messages[data.messages.length - 1];
+          const txt = (last && (last.text || last.content) || "").trim();
+          if(/^(yaad rakhna|yaad rakh|remember that|remember)/i.test(txt)){
+            const fact = txt.replace(/^(yaad rakhna|yaad rakh|remember that|remember)[:s,-]*/i, "").trim();
+            if(fact){
+              const arr = getMems();
+              if(!arr.includes(fact)){ arr.push(fact); setMems(arr); }
+            }
+          }
+          const mems = getMems();
+          const modePrompt = (MODES[currentMode] && MODES[currentMode].prompt) || "";
+          let prefix = "";
+          if(modePrompt) prefix += "[Active Mode Instruction: " + modePrompt + "]
+";
+          if(mems.length) prefix += "[User Saved Memories - always remember these facts about the user: " + mems.join("; ") + "]
+";
+          if(prefix && data.messages[0]){
+            const cloned = JSON.parse(JSON.stringify(data.messages));
+            if(cloned[0].text) cloned[0].text = prefix + "
+" + cloned[0].text;
+            else if(cloned[0].content) cloned[0].content = prefix + "
+" + cloned[0].content;
+            data.messages = cloned;
+            opts.body = JSON.stringify(data);
+          }
+        }
+      } catch(e){}
+    }
+    return origFetch.apply(this, arguments);
+  };
+})();
+</script>
+
 </body>
 
 </html>`));
