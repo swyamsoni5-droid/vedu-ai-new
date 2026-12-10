@@ -186,4 +186,66 @@
 
   mount();
   setInterval(mount, 800);
+
+  if (!window.__veduSaveCapture) {
+    window.__veduSaveCapture = true;
+
+    function refreshAllMemoryLists() {
+      const memories = getM();
+      document.querySelectorAll('[id="vedu-mem-list"]').forEach(list => {
+        list.replaceChildren();
+        if (!memories.length) {
+          const empty = document.createElement("div");
+          empty.textContent = "Abhi koi memory saved nahi hai.";
+          list.appendChild(empty);
+        }
+        memories.forEach((m, i) => {
+          const item = document.createElement("div");
+          item.className = "vedu-mem-item";
+          const span = document.createElement("span");
+          span.textContent = m;
+          const del = document.createElement("button");
+          del.type = "button";
+          del.textContent = "🗑️";
+          del.onclick = () => {
+            const a = getM();
+            a.splice(i, 1);
+            localStorage.setItem("vedu_memories", JSON.stringify(a));
+            refreshAllMemoryLists();
+          };
+          item.append(span, del);
+          list.appendChild(item);
+        });
+      });
+      document.querySelectorAll('[id="vedu-mem-btn"]').forEach(b => {
+        b.textContent = "🧠 Memory (" + memories.length + ")";
+      });
+    }
+
+    document.addEventListener("click", function(e) {
+      const btn = e.target.closest && e.target.closest('[id="vedu-mem-save"]');
+      if (!btn) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+
+      const box = btn.closest("#vedu-mem-box");
+      const input = box && box.querySelector('[id="vedu-mem-input"]');
+      const value = input ? input.value.trim() : "";
+      if (!value) {
+        if (input) input.focus();
+        return;
+      }
+
+      const memories = getM();
+      if (!memories.includes(value)) memories.push(value);
+      localStorage.setItem("vedu_memories", JSON.stringify(memories));
+      if (input) input.value = "";
+      refreshAllMemoryLists();
+      btn.textContent = "Saved ✓";
+      setTimeout(() => { btn.textContent = "Save"; }, 1200);
+    }, true);
+  }
+
 })();
