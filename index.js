@@ -1052,7 +1052,94 @@ button.send svg path,
 .vedu-plugins-head{display:flex;align-items:center;justify-content:space-between;font-size:17px}
 .vedu-plugins-head button{border:0;background:transparent;color:#ddd;font-size:26px}
 .vedu-plugins-card p{margin:18px 0 6px;font-size:14px}.vedu-plugins-card span{color:#aeb0bb;font-size:12px}
-</style></head>
+</style>
+<style id="vedu-final-mobile-polish">
+@media(max-width:650px){
+  #gemini-profile-wrap{
+    position:fixed!important;
+    top:calc(env(safe-area-inset-top, 24px) + 58px)!important;
+    right:14px!important;
+    z-index:10020!important;
+  }
+  #gemini-avatar-btn{width:38px!important;height:38px!important}
+  .top{padding-right:62px!important}
+  #attachMenu{
+    display:none!important;
+    position:absolute!important;
+    left:0!important;
+    right:auto!important;
+    bottom:calc(100% + 10px)!important;
+    width:270px!important;
+    max-width:calc(100vw - 36px)!important;
+    min-width:0!important;
+    max-height: min(330px, calc(100dvh - 230px))!important;
+    overflow-y:auto!important;
+    padding:8px!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:3px!important;
+    border-radius:20px!important;
+    background:rgba(35,36,44,.98)!important;
+    border:1px solid rgba(190,190,205,.18)!important;
+    box-shadow:0 14px 38px rgba(0,0,0,.5)!important;
+  }
+  #attachMenu.open{display:grid!important}
+  #attachMenu .attach-item{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:56px!important;
+    height:auto!important;
+    padding:7px 10px!important;
+    gap:13px!important;
+    border:0!important;
+    border-radius:14px!important;
+    background:transparent!important;
+    color:#f1f1f4!important;
+    font-size:15px!important;
+    line-height:1.25!important;
+    white-space:nowrap!important;
+    overflow:visible!important;
+  }
+  #attachMenu .attach-icon{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:40px!important;
+    height:40px!important;
+    min-width:40px!important;
+    flex:0 0 40px!important;
+    border-radius:50%!important;
+    background:#3b3d46!important;
+    color:#f4f4f7!important;
+    filter:none!important;
+  }
+  #attachMenu .attach-icon svg{
+    display:block!important;
+    width:21px!important;
+    height:21px!important;
+    max-width:21px!important;
+    max-height:21px!important;
+    fill:none!important;
+    stroke:currentColor!important;
+    stroke-width:1.8!important;
+  }
+  #attachMenu .attach-label{
+    display:block!important;
+    flex:1 1 auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    text-align:left!important;
+    white-space:nowrap!important;
+    overflow:visible!important;
+    font-size:15px!important;
+  }
+  #attachMenu .attach-glow-label{margin-left:auto!important;position:static!important}
+}
+</style>
+</head>
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar"><div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button type="button" onclick="toggleMenu()" style="background:#2d2f31;color:#fff;border:none;border-radius:50%;width:32px;height:32px;font-size:16px;cursor:pointer">✕</button></div>
