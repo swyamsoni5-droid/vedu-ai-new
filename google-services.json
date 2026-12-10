@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "748649153757",
+    "project_id": "vedu-ai",
+    "storage_bucket": "vedu-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:748649153757:android:f87f603352e7e7aa568734",
+        "android_client_info": {
+          "package_name": "com.vedu.ai"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "748649153757-fk8bl3gugvd17rnkjpfdlb397e454a10.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.vedu.ai",
+            "certificate_hash": "66e685a3b54c7b58d7b558e24af5a93dad9e7924"
+          }
+        },
+        {
+          "client_id": "748649153757-re1ni5quff4nkphe7tuq88kmvu2n9g6v.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB5OerXi4MGNMQ6pu7_gTh3rYBpx7cPVE4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "748649153757-re1ni5quff4nkphe7tuq88kmvu2n9g6v.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
