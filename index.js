@@ -986,6 +986,38 @@ button.send svg path,
  }
 }
 </style>
+<style id="vedu-chat-top-anchor-fix">
+/* VEDU_CHAT_TOP_ANCHOR_FIX: messages begin at the top, never vertically centered */
+#messages.messages{
+ display:flex!important;
+ flex-direction:column!important;
+ justify-content:flex-start!important;
+ align-items:stretch!important;
+ padding-top:16px!important;
+ padding-bottom:150px!important;
+}
+#messages #chat.chat{
+ flex:0 0 auto!important;
+ height:auto!important;
+ min-height:0!important;
+ margin:0 auto!important;
+ align-self:center!important;
+ justify-content:flex-start!important;
+}
+#messages #welcome.welcome{
+ flex:0 0 auto!important;
+ margin:12px auto 18px!important;
+}
+#messages #chat .msg,
+#messages #chat .message-actions{
+ flex:0 0 auto!important;
+}
+@media(max-width:650px){
+ #messages.messages{padding:14px 15px 150px!important}
+ #messages #chat.chat{margin:0 auto!important}
+ #messages #welcome.welcome{margin:10px auto 16px!important}
+}
+</style>
 </head>
 <body>
 <div class="app">
