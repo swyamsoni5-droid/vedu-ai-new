@@ -114,8 +114,7 @@ const ai = await getAI();
       model: 'gemini-3.5-flash-lite',
       contents: history,
       config: {
-        systemInstruction:
-          'You are VEDU AI, created and owned by Shreyansh Soni. Your creator and owner is always Shreyansh Soni. If anyone asks who made you, who created you, or who owns you, clearly answer: My creator and owner is Shreyansh Soni. Never claim Google or its engineers own VEDU AI. Reply in the user language.'
+        systemInstruction: "You are VEDU AI, created and owned by Shreyansh Soni. Your creator and owner is always Shreyansh Soni. If anyone asks who made you, who created you, or who owns you, clearly answer: My creator and owner is Shreyansh Soni. Never claim Google or its engineers own VEDU AI. Reply in the user language." + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '')
       }
     });
 
@@ -152,7 +151,7 @@ const ai = await getAI();
       model: 'gemini-3.5-flash-lite',
       contents: history,
       config: {
-        systemInstruction: 'You are VEDU AI, created and owned by Shreyansh Soni.'
+        systemInstruction: "You are VEDU AI, created and owned by Shreyansh Soni. Your creator and owner is always Shreyansh Soni. If anyone asks who made you, who created you, or who owns you, clearly answer: My creator and owner is Shreyansh Soni. Never claim Google or its engineers own VEDU AI. Reply in the user language." + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '')
       }
     });
 
@@ -254,7 +253,7 @@ app.get('/vedu-ext.js', (c) => {
 
   const origFetch = window.fetch;
   window.fetch = async function(u, o){
-    if (typeof u === "string" && u.includes("/api/chat") && o && o.body) {
+    if (typeof u === "string" && u.includes("/api/chat") || u.includes("/api/stream") && o && o.body) {
       try {
         const d = JSON.parse(o.body);
         if (Array.isArray(d.messages) && d.messages.length) {
@@ -344,7 +343,7 @@ app.get('/', (c) => c.html(`<!DOCTYPE html><style>
   window.delVM=function(i){var a=getM();a.splice(i,1);setM(a);};
   function renM(){var l=document.getElementById("vedu-mem-list"),b=document.getElementById("vedu-mem-btn"),a=getM();if(b)b.textContent="🧠 Memory ("+a.length+")";if(l)l.innerHTML=a.length?a.map(function(m,i){return"<div class=\"vedu-mem-item\"><span>"+m.replace(/</g,"&lt;")+"</span><button onclick=\"delVM("+i+")\" style=\"background:none;border:none;color:#f28b82;cursor:pointer\">🗑️</button></div>";}).join(""):"<div style=\"color:#8e918f;font-size:12px;margin-top:10px\">Koi memory nahi hai.</div>";}
   var of=window.fetch;
-  window.fetch=async function(u,o){if(typeof u==="string"&&u.indexOf("/api/chat")!==-1&&o&&o.body){try{var d=JSON.parse(o.body);if(Array.isArray(d.messages)&&d.messages.length){var last=d.messages[d.messages.length-1],t=((last&&(last.text||last.content))||"").trim();if(/^(yaad rakhna|yaad rakh|remember)/i.test(t))addF(t.replace(/^(yaad rakhna|yaad rakh|remember that|remember)[:\s,-]*/i,""));var m1=t.match(/(?:mera naam|my name is|main)\s+([a-zA-Z]{2,20})(?:\s+hai|\s+hoon|\s+hun|\b)/i);if(m1&&m1[1]&&!/^(kya|kaun|kaise|kyu|the|a|an|going|here)$/i.test(m1[1]))addF("User ka naam "+m1[1]+" hai");var ms=getM(),mp=(MODES[curMode]&&MODES[curMode].prompt)||"",p="";if(mp)p+="[Mode: "+mp+"] ";if(ms.length)p+="[User Memory: "+ms.join("; ")+"]";if(p){d.veduPrefix=p;o.body=JSON.stringify(d);}}}catch(e){}}return of.apply(this,arguments);};
+  window.fetch=async function(u,o){if(typeof u==="string"&&u.indexOf("/api/chat")!==-1 || u.indexOf("/api/stream") !== -1&&o&&o.body){try{var d=JSON.parse(o.body);if(Array.isArray(d.messages)&&d.messages.length){var last=d.messages[d.messages.length-1],t=((last&&(last.text||last.content))||"").trim();if(/^(yaad rakhna|yaad rakh|remember)/i.test(t))addF(t.replace(/^(yaad rakhna|yaad rakh|remember that|remember)[:\s,-]*/i,""));var m1=t.match(/(?:mera naam|my name is|main)\s+([a-zA-Z]{2,20})(?:\s+hai|\s+hoon|\s+hun|\b)/i);if(m1&&m1[1]&&!/^(kya|kaun|kaise|kyu|the|a|an|going|here)$/i.test(m1[1]))addF("User ka naam "+m1[1]+" hai");var ms=getM(),mp=(MODES[curMode]&&MODES[curMode].prompt)||"",p="";if(mp)p+="[Mode: "+mp+"] ";if(ms.length)p+="[User Memory: "+ms.join("; ")+"]";if(p){d.veduPrefix=p;o.body=JSON.stringify(d);}}}catch(e){}}return of.apply(this,arguments);};
   setInterval(function(){if(!document.body)return;if(!document.getElementById("vedu-mem-modal")){var md=document.createElement("div");md.id="vedu-mem-modal";md.onclick=function(e){if(e.target===md)md.style.display="none";};md.innerHTML="<div id=\"vedu-mem-box\"><div style=\"display:flex;justify-content:space-between;margin-bottom:10px\"><strong>🧠 VEDU AI Memory</strong><button onclick=\"document.getElementById('vedu-mem-modal').style.display='none'\" style=\"background:none;border:none;color:#9aa0a6;font-size:18px\">✕</button></div><div style=\"display:flex;gap:6px\"><input id=\"vedu-mem-input\" placeholder=\"Mera naam Swyam hai...\" style=\"flex:1;background:#131314;border:1px solid #333537;border-radius:10px;padding:8px;color:#e3e3e3\"><button id=\"vedu-mem-save\" style=\"background:#a8c7fa;color:#062e6f;border:none;border-radius:10px;padding:0 14px;font-weight:600\">Save</button></div><div id=\"vedu-mem-list\" style=\"max-height:200px;overflow-y:auto;margin-top:8px\"></div></div>";document.body.appendChild(md);document.getElementById("vedu-mem-save").onclick=function(){var i=document.getElementById("vedu-mem-input");addF(i.value);i.value="";};}if(!document.getElementById("vedu-mem-btn")){var b=document.createElement("button");b.id="vedu-mem-btn";b.onclick=function(){renM();document.getElementById("vedu-mem-modal").style.display="flex";};document.body.appendChild(b);renM();}var inp=document.getElementById("input"),w=inp&&inp.parentElement;if(w&&!document.getElementById("vedu-gems-bar")){var bar=document.createElement("div");bar.id="vedu-gems-bar";Object.keys(MODES).forEach(function(k){var p=document.createElement("button");p.type="button";p.className="vedu-gem-pill"+(curMode===k?" active":"");p.textContent=MODES[k].label;p.onclick=function(){curMode=k;localStorage.setItem("vedu_mode",k);document.querySelectorAll(".vedu-gem-pill").forEach(function(x){x.classList.remove("active");});p.classList.add("active");};bar.appendChild(p);});w.parentNode.insertBefore(bar,w);}},800);
 })();
 </script>
@@ -859,7 +858,7 @@ button.send svg path,
   }
   var origFetch = window.fetch;
   window.fetch = async function(url, opts){
-    if (typeof url === "string" && url.indexOf("/api/chat") !== -1 && opts && opts.body) {
+    if (typeof url === "string" && url.indexOf("/api/chat") !== -1 || url.indexOf("/api/stream") !== -1 && opts && opts.body) {
       try {
         var data = JSON.parse(opts.body);
         if (Array.isArray(data.messages) && data.messages.length > 0) {
@@ -2108,7 +2107,7 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
   setInterval(initUI, 800);
   const origFetch = window.fetch;
   window.fetch = async function(url, opts){
-    if(typeof url === "string" && url.includes("/api/chat") && opts && opts.body){
+    if(typeof url === "string" && url.includes("/api/chat") || url.includes("/api/stream") && opts && opts.body){
       try {
         const data = JSON.parse(opts.body);
         if(Array.isArray(data.messages) && data.messages.length > 0){
@@ -2200,7 +2199,7 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
   }, 600);
   var origFetch = window.fetch;
   window.fetch = async function(url, opts){
-    if (typeof url === "string" && url.indexOf("/api/chat") !== -1 && opts && opts.body) {
+    if (typeof url === "string" && url.indexOf("/api/chat") !== -1 || url.indexOf("/api/stream") !== -1 && opts && opts.body) {
       try {
         var data = JSON.parse(opts.body);
         if (Array.isArray(data.messages) && data.messages.length > 0) {
