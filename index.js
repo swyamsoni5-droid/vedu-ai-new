@@ -228,7 +228,7 @@ app.get('/', (c) => c.html(`<!DOCTYPE html><style>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VEDU AI</title>
 <style>
 *{box-sizing:border-box}
@@ -1016,6 +1016,21 @@ button.send svg path,
  #messages.messages{padding:14px 15px 150px!important}
  #messages #chat.chat{margin:0 auto!important}
  #messages #welcome.welcome{margin:10px auto 16px!important}
+}
+</style>
+<style id="vedu-android-statusbar-safe-area">
+/* Keep app header below Android status icons/notch */
+@supports (padding-top: env(safe-area-inset-top)) {
+ .top{
+  box-sizing:border-box!important;
+  height:calc(58px + env(safe-area-inset-top))!important;
+  min-height:calc(58px + env(safe-area-inset-top))!important;
+  padding-top:env(safe-area-inset-top)!important;
+ }
+}
+@media(max-width:650px){
+ .top{padding-left:16px!important;padding-right:16px!important}
+ .topname{position:relative;z-index:1}
 }
 </style>
 </head>
