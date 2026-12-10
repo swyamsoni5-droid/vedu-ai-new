@@ -258,6 +258,16 @@ textarea{flex:1;background:transparent;color:white;border:0;outline:0;resize:non
 .typing{color:#aaa;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.35}}
 .note{text-align:center;color:#888;font-size:11px;margin:9px}
+
+/* VEDU_CHAT_LAYOUT_REFRESH_V1 */
+.messages{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;scroll-behavior:smooth;padding:24px 20px 190px!important}
+#chat.chat{width:100%;max-width:760px;min-height:0;margin:0 auto;display:flex;flex-direction:column;align-items:stretch;gap:4px}
+#chat .msg{display:block;flex:0 0 auto;min-height:0;height:auto;line-height:1.65;margin:7px 0;padding:13px 16px;font-size:16px}
+#chat .msg.user{align-self:flex-end;width:fit-content;max-width:min(82%,560px);border-radius:20px 20px 5px 20px}
+#chat .msg.bot{align-self:stretch;width:100%;max-width:100%;padding:12px 4px;margin-top:8px}
+#chat .message-actions{margin:2px 0 18px 0;padding-left:2px;flex-wrap:wrap}
+@media(max-width:650px){.messages{padding:18px 16px 190px!important}#chat.chat{max-width:100%}#chat .msg{font-size:16px}#chat .msg.user{max-width:86%}#chat .msg.bot{padding:10px 2px}}
+
 @media(max-width:650px){
 .sidebar{position:fixed;z-index:5;top:0;bottom:0;left:-270px;transition:.2s}
 .sidebar.open{left:0}
