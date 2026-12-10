@@ -1056,13 +1056,12 @@ button.send svg path,
 <style id="vedu-final-mobile-polish">
 @media(max-width:650px){
   #gemini-profile-wrap{
-    position:fixed!important;
-    top:calc(env(safe-area-inset-top, 24px) + 58px)!important;
-    right:14px!important;
-    z-index:10020!important;
+    position:static!important;top:auto!important;right:auto!important;z-index:10020!important;
+    margin-left:auto!important;flex:0 0 auto!important;
   }
+  .top{padding-top:env(safe-area-inset-top, 0px)!important;padding-right:12px!important;min-height:calc(58px + env(safe-area-inset-top, 0px))!important}
+  #gemini-avatar-btn{position:static!important}
   #gemini-avatar-btn{width:38px!important;height:38px!important}
-  .top{padding-right:62px!important}
   #attachMenu{
     display:none!important;
     position:absolute!important;
@@ -1535,30 +1534,54 @@ async function connectLiveVoice() {
 
   liveSocket.onopen = () => {
    liveSocket.send(JSON.stringify({
-    setup: {model:'models/gemini-3.1-flash-live-preview'}
+    setup: {
+     model:'models/gemini-3.1-flash-live-preview',
+     generationConfig:{responseModalities:['AUDIO']},
+     systemInstruction:{parts:[{text:'You are VEDU AI, created by Shreyansh Soni. Listen carefully and reply naturally in the same language as the user. Always speak your answer aloud in a clear conversational voice.'}]},
+     inputAudioTranscription:{},
+     outputAudioTranscription:{}
+    }
    }));
   };
 
   liveSocket.onmessage = async (event) => {
-   const msg = JSON.parse(event.data);
+   let msg;
+   try { msg = JSON.parse(event.data); }
+   catch(parseError) { console.error('Live message parse error:', parseError); return; }
+
+   if(msg.error) {
+    console.error('Gemini Live server error:', msg.error);
+    voiceStatus('Gemini error: ' + (msg.error.message || 'Live session error'));
+    return;
+   }
 
    if(msg.setupComplete) {
     voiceStatus('VEDU Listening...');
     await startLiveMic();
    }
 
-   if(msg.serverContent && msg.serverContent.interrupted) {
+   const serverContent = msg.serverContent || {};
+   if(serverContent.inputTranscription?.text) {
+    const sub = document.querySelector('.voice-sub');
+    if(sub) sub.textContent = 'You: ' + serverContent.inputTranscription.text;
+   }
+   if(serverContent.outputTranscription?.text) {
+    const sub = document.querySelector('.voice-sub');
+    if(sub) sub.textContent = 'VEDU: ' + serverContent.outputTranscription.text;
+   }
+
+   if(serverContent.interrupted) {
     stopLiveAudio();
     voiceStatus('VEDU Listening...');
    }
 
-   const parts = msg.serverContent?.modelTurn?.parts || [];
+   const parts = serverContent.modelTurn?.parts || [];
    for(const part of parts) {
     const audio = part.inlineData || part.inline_data;
     if(audio && audio.data) playLiveAudio(audio.data);
    }
 
-   if(msg.serverContent?.turnComplete) {
+   if(serverContent.turnComplete) {
     voiceStatus('VEDU Listening...');
    }
   };
@@ -1617,9 +1640,9 @@ async function startLiveMic() {
   await audioContext.resume();
 
   micSource = audioContext.createMediaStreamSource(micStream);
-  micProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+  micProcessor = audioContext.createScriptProcessor(2048, 1, 1);
   micGain = audioContext.createGain();
-  micGain.gain.value = 0;
+  micGain.gain.value = 0.0001;
 
   micProcessor.onaudioprocess = (event) => {
    if(!micOn || !liveSocket || liveSocket.readyState !== WebSocket.OPEN) return;
@@ -1687,6 +1710,7 @@ function playLiveAudio(base64) {
   source.buffer = audioBuffer;
   source.connect(audioContext.destination);
 
+  if(audioContext.state !== 'running') audioContext.resume();
   const startAt = Math.max(audioContext.currentTime, nextPlayTime);
   source.start(startAt);
   nextPlayTime = startAt + audioBuffer.duration;
@@ -2090,6 +2114,9 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
 
 <script>
   (function() {
+    const profileWrap = document.getElementById('gemini-profile-wrap');
+    const topBar = document.querySelector('.top');
+    if(profileWrap && topBar && profileWrap.parentElement !== topBar) topBar.appendChild(profileWrap);
     const avatarBtn = document.getElementById('gemini-avatar-btn');
     const menu = document.getElementById('gemini-profile-menu');
     const menuEmail = document.getElementById('gemini-menu-email');
