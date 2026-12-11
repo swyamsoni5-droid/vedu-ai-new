@@ -253,7 +253,7 @@ app.get('/vedu-ext.js', async (c) => {
   return c.body(await readFile(process.cwd() + '/vedu-ext.js', 'utf8'));
 });
 
-app.get('/', (c) => c.html(`<!DOCTYPE html>
+app.get('/', (c) => c.html(String.raw`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
