@@ -1,6 +1,6 @@
 (function () {
-  if (window.__VEDU_EXT_V2__) return;
-  window.__VEDU_EXT_V2__ = true;
+  if (window.__VEDU_EXT_V3__) return;
+  window.__VEDU_EXT_V3__ = true;
 
   const style = document.createElement('style');
   style.textContent = `
@@ -39,33 +39,32 @@
       font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.5;
     }
 
-    /* Classic Navy-Purple Gemini-Style Glowing Welcome Cards */
     #vedu-home-stage {
       width: 100%;
       max-width: 680px;
-      margin: auto;
-      padding: 28px 16px 18px;
+      margin: 0 auto;
+      padding: 18px 16px 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       position: relative;
-      z-index: 2;
-      animation: veduFadeIn 0.45s ease;
+      z-index: 5;
+      animation: veduFadeIn 0.4s ease;
     }
     #vedu-home-stage::before {
       content: "";
       position: absolute;
-      width: 300px;
-      height: 180px;
-      top: 10px;
-      background: radial-gradient(circle, rgba(139, 92, 246, 0.18) 0%, rgba(59, 130, 246, 0.08) 50%, transparent 75%);
+      width: 280px;
+      height: 160px;
+      top: 6px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.22) 0%, rgba(59, 130, 246, 0.1) 50%, transparent 75%);
       filter: blur(26px);
       pointer-events: none;
       z-index: -1;
     }
     .vedu-hero-title {
-      font-size: 28px;
+      font-size: 27px;
       font-weight: 700;
       letter-spacing: -0.3px;
       margin: 0 0 6px 0;
@@ -75,25 +74,25 @@
       -webkit-text-fill-color: transparent;
     }
     .vedu-hero-sub {
-      font-size: 15px;
+      font-size: 14px;
       color: #9ea4b8;
-      margin: 0 0 22px 0;
+      margin: 0 0 20px 0;
       text-align: center;
       font-weight: 400;
     }
     .vedu-cards-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      gap: 11px;
       width: 100%;
     }
     .vedu-glow-card {
       position: relative;
       text-align: left;
-      background: linear-gradient(145deg, rgba(28, 31, 48, 0.85), rgba(20, 22, 35, 0.92));
-      border: 1px solid rgba(167, 139, 250, 0.22);
+      background: linear-gradient(145deg, rgba(28, 31, 48, 0.88), rgba(20, 22, 35, 0.94));
+      border: 1px solid rgba(167, 139, 250, 0.26);
       border-radius: 16px;
-      padding: 14px 14px 15px;
+      padding: 13px 13px 14px;
       color: #eceef2;
       cursor: pointer;
       overflow: hidden;
@@ -105,36 +104,36 @@
       content: "";
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at top right, rgba(167, 139, 250, 0.16), transparent 65%);
-      opacity: 0.75;
+      background: radial-gradient(circle at top right, rgba(167, 139, 250, 0.18), transparent 65%);
+      opacity: 0.8;
       pointer-events: none;
     }
     .vedu-glow-card:hover, .vedu-glow-card:active {
       transform: translateY(-2px);
-      border-color: rgba(196, 181, 253, 0.55);
-      box-shadow: 0 8px 26px rgba(124, 58, 237, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      border-color: rgba(196, 181, 253, 0.6);
+      box-shadow: 0 8px 26px rgba(124, 58, 237, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
     .vedu-card-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
-      margin-bottom: 10px;
-      background: rgba(139, 92, 246, 0.16);
-      border: 1px solid rgba(167, 139, 250, 0.24);
+      font-size: 15px;
+      margin-bottom: 8px;
+      background: rgba(139, 92, 246, 0.18);
+      border: 1px solid rgba(167, 139, 250, 0.28);
     }
     .vedu-card-title {
       font-size: 14px;
       font-weight: 600;
       color: #f1f3f9;
-      margin: 0 0 4px 0;
+      margin: 0 0 3px 0;
     }
     .vedu-card-desc {
       font-size: 12px;
-      line-height: 1.4;
+      line-height: 1.35;
       color: #989eb3;
       margin: 0;
     }
@@ -259,27 +258,8 @@
     }
   }
 
-  function syncHomeCards() {
-    const chatBox = document.getElementById('chat') || document.getElementById('messages') || document.querySelector('main');
-    if (!chatBox) return;
-
-    const existingMsgs = chatBox.querySelectorAll('.msg, .message, [data-role="user"], [data-role="model"]');
-    let stage = document.getElementById('vedu-home-stage');
-
-    if (existingMsgs.length > 0) {
-      if (stage) stage.remove();
-      return;
-    }
-
-    if (stage) return;
-
-    Array.from(chatBox.children).forEach(function (child) {
-      if (child.id !== 'vedu-home-stage' && /how can i help|welcome|vedu/i.test(child.innerText || '')) {
-        child.style.display = 'none';
-      }
-    });
-
-    stage = document.createElement('div');
+  function buildStage() {
+    const stage = document.createElement('div');
     stage.id = 'vedu-home-stage';
     stage.innerHTML =
       '<h1 class="vedu-hero-title">Hello, Shreyansh</h1>' +
@@ -312,22 +292,56 @@
       if (!card) return;
       triggerPrompt(card.getAttribute('data-prompt') || '', card.getAttribute('data-send') === '1');
     });
+    return stage;
+  }
 
-    chatBox.prepend(stage);
+  function syncHomeCards() {
+    const allNodes = document.querySelectorAll('h1, h2, h3, p, div');
+    let welcomeBlock = null;
+    for (let i = 0; i < allNodes.length; i++) {
+      const el = allNodes[i];
+      if (el.closest('#vedu-home-stage') || el.closest('#sidebar')) continue;
+      const txt = (el.textContent || '').trim();
+      if (/^How can I help you today\??$/i.test(txt)) {
+        welcomeBlock = el.parentElement || el;
+        break;
+      }
+    }
+
+    const existingStage = document.getElementById('vedu-home-stage');
+    if (!welcomeBlock || welcomeBlock.offsetParent === null) {
+      if (existingStage) existingStage.remove();
+      return;
+    }
+
+    Array.from(welcomeBlock.children).forEach(function (child) {
+      if (child.id !== 'vedu-home-stage') {
+        child.style.display = 'none';
+      }
+    });
+
+    if (!existingStage) {
+      welcomeBlock.appendChild(buildStage());
+    }
+  }
+
+  function runAll() {
+    formatBotBubbles();
+    syncHomeCards();
   }
 
   let timer = null;
   const observer = new MutationObserver(function () {
     clearTimeout(timer);
-    timer = setTimeout(function () {
-      formatBotBubbles();
-      syncHomeCards();
-    }, 150);
+    timer = setTimeout(runAll, 120);
   });
 
-  window.addEventListener('DOMContentLoaded', function () {
-    formatBotBubbles();
-    syncHomeCards();
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', runAll);
+  } else {
+    runAll();
+  }
+  setTimeout(runAll, 300);
+  setTimeout(runAll, 1000);
+  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 })();
