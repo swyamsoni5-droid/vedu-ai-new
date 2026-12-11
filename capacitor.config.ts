@@ -4,11 +4,8 @@ const config: CapacitorConfig = {
   appId: 'com.vedu.ai',
   appName: 'VEDU AI',
   webDir: 'www',
-  server: {
-    url: 'https://vedu-ai-new.onrender.com',
-    cleartext: false,
-    androidScheme: 'https'
-  },
+  // Keep the first screen bundled locally. The local splash waits for
+  // the Render API health endpoint, then opens the hosted chat UI.
   android: {
     allowMixedContent: false
   },
