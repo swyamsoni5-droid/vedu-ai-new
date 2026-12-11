@@ -1,77 +1,6 @@
-/* VEDU AI: Clean Speaker + Single Mic Only */
 (function () {
-  var activeBtn = null;
-  function readAloud(btn, raw) {
-    if (!('speechSynthesis' in window)) return;
-    if (window.speechSynthesis.speaking) {
-      window.speechSynthesis.cancel();
-      if (activeBtn) activeBtn.classList.remove('active');
-      if (activeBtn === btn) { activeBtn = null; return; }
-    }
-    var txt = String(raw || '').replace(/[*#`_~]/g, '').trim();
-    if (!txt) return;
-    var u = new SpeechSynthesisUtterance(txt);
-    u.lang = /[\u0900-\u097F]/.test(txt) ? 'hi-IN' : 'en-IN';
-    btn.classList.add('active');
-    activeBtn = btn;
-    u.onend = u.onerror = function () { btn.classList.remove('active'); activeBtn = null; };
-    window.speechSynthesis.speak(u);
-  }
-
-  function addSpeakers() {
-    document.querySelectorAll('#chat .message-actions').forEach(function (bar) {
-      if (bar.querySelector('.vedu-speak-btn')) return;
-      var msg = bar.previousElementSibling;
-      if (!msg) return;
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.title = 'Listen';
-      btn.className = 'vedu-speak-btn';
-      btn.innerHTML = '<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
-      btn.onclick = function () { readAloud(btn, msg.innerText || msg.textContent); };
-      bar.prepend(btn);
-    });
-  }
-
-  function addSingleMic() {
-    var input = document.getElementById('input');
-    var sendBtn = document.getElementById('send');
-    if (!input || !sendBtn) return;
-    if (document.querySelector('.voice-launch') || document.getElementById('veduMicBtn')) return;
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return;
-    var mic = document.createElement('button');
-    mic.id = 'veduMicBtn';
-    mic.type = 'button';
-    mic.title = 'Voice Input';
-    mic.style.cssText = 'background:transparent;border:none;color:#aeb2c0;cursor:pointer;padding:6px;display:inline-flex;align-items:center;';
-    mic.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
-    var rec = new SR();
-    rec.interimResults = true;
-    rec.lang = 'hi-IN';
-    var on = false;
-    mic.onclick = function () { if (on) { rec.stop(); return; } try { rec.start(); } catch (e) {} };
-    rec.onstart = function () { on = true; mic.style.color = '#ef4444'; };
-    rec.onend = function () { on = false; mic.style.color = '#aeb2c0'; };
-    rec.onresult = function (e) {
-      var t = '';
-      for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-      input.value = t;
-      input.dispatchEvent(new Event('input'));
-    };
-    sendBtn.parentNode.insertBefore(mic, sendBtn);
-  }
-
-  var obs = new MutationObserver(function () { addSpeakers(); addSingleMic(); });
-  window.addEventListener('DOMContentLoaded', function () {
-    addSpeakers();
-    addSingleMic();
-    obs.observe(document.body, { childList: true, subtree: true });
-  });
-})();
-(function () {
-  if (window.__VEDU_MD_INSTALLED__) return;
-  window.__VEDU_MD_INSTALLED__ = true;
+  if (window.__VEDU_EXT_V2__) return;
+  window.__VEDU_EXT_V2__ = true;
 
   const style = document.createElement('style');
   style.textContent = `
@@ -88,26 +17,130 @@
     .vedu-md li { margin-bottom: 4px; }
     .vedu-md strong { color: #ffffff; font-weight: 700; }
     .vedu-md code.vedu-inline {
-      background: rgba(197, 138, 249, 0.16); color: #e9d5ff;
+      background: rgba(167, 139, 250, 0.16); color: #e9d5ff;
       padding: 2px 6px; border-radius: 5px; font-family: ui-monospace, monospace; font-size: 0.9em;
     }
     .vedu-code-wrap {
       margin: 10px 0; border-radius: 10px; overflow: hidden;
-      background: #0f1016; border: 1px solid rgba(197, 138, 249, 0.25);
+      background: #0f111a; border: 1px solid rgba(167, 139, 250, 0.25);
     }
     .vedu-code-head {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 6px 12px; background: #1c1e29; color: #aeb2c0;
+      padding: 6px 12px; background: #191c2b; color: #aeb2c0;
       font-size: 12px; font-family: ui-monospace, monospace;
     }
     .vedu-copy-btn {
-      background: rgba(197, 138, 249, 0.18); color: #e9d5ff; border: none;
+      background: rgba(167, 139, 250, 0.18); color: #e9d5ff; border: none;
       border-radius: 6px; padding: 3px 10px; font-size: 12px; cursor: pointer;
     }
     .vedu-copy-btn:active { opacity: 0.8; }
     .vedu-code-wrap pre {
       margin: 0; padding: 12px; overflow-x: auto; color: #eceef2;
       font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.5;
+    }
+
+    /* Classic Navy-Purple Gemini-Style Glowing Welcome Cards */
+    #vedu-home-stage {
+      width: 100%;
+      max-width: 680px;
+      margin: auto;
+      padding: 28px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+      animation: veduFadeIn 0.45s ease;
+    }
+    #vedu-home-stage::before {
+      content: "";
+      position: absolute;
+      width: 300px;
+      height: 180px;
+      top: 10px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.18) 0%, rgba(59, 130, 246, 0.08) 50%, transparent 75%);
+      filter: blur(26px);
+      pointer-events: none;
+      z-index: -1;
+    }
+    .vedu-hero-title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin: 0 0 6px 0;
+      text-align: center;
+      background: linear-gradient(95deg, #9bb8ff 0%, #c9a0ff 52%, #e6bcf5 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .vedu-hero-sub {
+      font-size: 15px;
+      color: #9ea4b8;
+      margin: 0 0 22px 0;
+      text-align: center;
+      font-weight: 400;
+    }
+    .vedu-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+    .vedu-glow-card {
+      position: relative;
+      text-align: left;
+      background: linear-gradient(145deg, rgba(28, 31, 48, 0.85), rgba(20, 22, 35, 0.92));
+      border: 1px solid rgba(167, 139, 250, 0.22);
+      border-radius: 16px;
+      padding: 14px 14px 15px;
+      color: #eceef2;
+      cursor: pointer;
+      overflow: hidden;
+      box-shadow: 0 6px 22px rgba(10, 12, 22, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .vedu-glow-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(167, 139, 250, 0.16), transparent 65%);
+      opacity: 0.75;
+      pointer-events: none;
+    }
+    .vedu-glow-card:hover, .vedu-glow-card:active {
+      transform: translateY(-2px);
+      border-color: rgba(196, 181, 253, 0.55);
+      box-shadow: 0 8px 26px rgba(124, 58, 237, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .vedu-card-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      margin-bottom: 10px;
+      background: rgba(139, 92, 246, 0.16);
+      border: 1px solid rgba(167, 139, 250, 0.24);
+    }
+    .vedu-card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f1f3f9;
+      margin: 0 0 4px 0;
+    }
+    .vedu-card-desc {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #989eb3;
+      margin: 0;
+    }
+    @keyframes veduFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
   `;
   document.head.appendChild(style);
@@ -135,7 +168,6 @@
     });
 
     text = escHtml(text);
-
     text = text.replace(/`([^`\n]+)`/g, '<code class="vedu-inline">$1</code>');
     text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     text = text.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
@@ -215,14 +247,87 @@
     });
   }
 
+  function triggerPrompt(promptText, autoSend) {
+    const inputEl = document.getElementById('input') || document.querySelector('textarea, input[type="text"]');
+    const sendBtn = document.getElementById('send');
+    if (!inputEl) return;
+    inputEl.value = promptText;
+    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+    inputEl.focus();
+    if (autoSend && sendBtn) {
+      setTimeout(function () { sendBtn.click(); }, 80);
+    }
+  }
+
+  function syncHomeCards() {
+    const chatBox = document.getElementById('chat') || document.getElementById('messages') || document.querySelector('main');
+    if (!chatBox) return;
+
+    const existingMsgs = chatBox.querySelectorAll('.msg, .message, [data-role="user"], [data-role="model"]');
+    let stage = document.getElementById('vedu-home-stage');
+
+    if (existingMsgs.length > 0) {
+      if (stage) stage.remove();
+      return;
+    }
+
+    if (stage) return;
+
+    Array.from(chatBox.children).forEach(function (child) {
+      if (child.id !== 'vedu-home-stage' && /how can i help|welcome|vedu/i.test(child.innerText || '')) {
+        child.style.display = 'none';
+      }
+    });
+
+    stage = document.createElement('div');
+    stage.id = 'vedu-home-stage';
+    stage.innerHTML =
+      '<h1 class="vedu-hero-title">Hello, Shreyansh</h1>' +
+      '<p class="vedu-hero-sub">Where should we start?</p>' +
+      '<div class="vedu-cards-grid">' +
+        '<button type="button" class="vedu-glow-card" data-prompt="Create a realistic, high-detail image of " data-send="0">' +
+          '<div class="vedu-card-icon">🎨</div>' +
+          '<div class="vedu-card-title">Create image</div>' +
+          '<p class="vedu-card-desc">Generate a cinematic photo or poster</p>' +
+        '</button>' +
+        '<button type="button" class="vedu-glow-card" data-prompt="Help me write something impactful. Ask me what I need (email, caption, or message) and my preferred tone." data-send="1">' +
+          '<div class="vedu-card-icon">✍️</div>' +
+          '<div class="vedu-card-title">Help me write</div>' +
+          '<p class="vedu-card-desc">Draft an email, caption, or message</p>' +
+        '</button>' +
+        '<button type="button" class="vedu-glow-card" data-prompt="Let us brainstorm fresh, practical ideas. Ask me what project or topic I am working on." data-send="1">' +
+          '<div class="vedu-card-icon">💡</div>' +
+          '<div class="vedu-card-title">Brainstorm ideas</div>' +
+          '<p class="vedu-card-desc">Get fresh concepts for any project</p>' +
+        '</button>' +
+        '<button type="button" class="vedu-glow-card" data-prompt="Explain a complex topic in simple, easy-to-understand steps. Ask me which topic I want to learn." data-send="1">' +
+          '<div class="vedu-card-icon">🧠</div>' +
+          '<div class="vedu-card-title">Explain simply</div>' +
+          '<p class="vedu-card-desc">Break down any tough topic step-by-step</p>' +
+        '</button>' +
+      '</div>';
+
+    stage.addEventListener('click', function (e) {
+      const card = e.target.closest('.vedu-glow-card');
+      if (!card) return;
+      triggerPrompt(card.getAttribute('data-prompt') || '', card.getAttribute('data-send') === '1');
+    });
+
+    chatBox.prepend(stage);
+  }
+
   let timer = null;
   const observer = new MutationObserver(function () {
     clearTimeout(timer);
-    timer = setTimeout(formatBotBubbles, 180);
+    timer = setTimeout(function () {
+      formatBotBubbles();
+      syncHomeCards();
+    }, 150);
   });
 
   window.addEventListener('DOMContentLoaded', function () {
     formatBotBubbles();
+    syncHomeCards();
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   });
 })();
