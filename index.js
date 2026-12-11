@@ -1069,8 +1069,8 @@ button.send svg path,
     margin-left:auto!important;flex:0 0 auto!important;
   }
   .top{padding-top:env(safe-area-inset-top, 0px)!important;padding-right:12px!important;min-height:calc(58px + env(safe-area-inset-top, 0px))!important}
-  #gemini-avatar-btn{position:static!important}
-  #gemini-avatar-btn{width:38px!important;height:38px!important}
+  /* Account avatar is available only from the sidebar footer. */
+  #gemini-avatar-btn{display:none!important}
   #attachMenu{
     display:none!important;
     position:absolute!important;
