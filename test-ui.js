@@ -11,7 +11,7 @@ const extSrc = fs.readFileSync('vedu-ext.js', 'utf8');
 new vm.Script(extSrc, { filename: 'vedu-ext.js' });
 
 console.log('3. Extracting and validating inline browser scripts...');
-const htmlMatch = indexSrc.match(/app\.get\('\/',\s*\(c\)\s*=>\s*c\.html\(`([\s\S]*?)`\)\);/);
+const htmlMatch = indexSrc.match(/app\.get\('\/',\s*\(c\)\s*=>\s*c\.html\((?:String\.raw)?`([\s\S]*?)`\)\);/);
 assert(htmlMatch, 'HTML template not found in index.js');
 const html = htmlMatch[1];
 
@@ -23,7 +23,6 @@ scriptMatches.forEach((m, idx) => {
   const code = m[2].trim();
   if (!code) return;
   if (type === 'module') {
-    // Strip import statements for syntax validation in VM
     const stripped = code.replace(/^\s*import\s+[\s\S]*?;\s*$/gm, '');
     new vm.Script(stripped, { filename: `inline-module-${idx}.js` });
   } else {
@@ -54,7 +53,6 @@ for (const fn of requiredHandlers) {
   assert(html.includes(`function ${fn}`), `Missing handler function ${fn}`);
 }
 
-// Verify auth middleware comes BEFORE /api/chat
 const authPos = indexSrc.indexOf("app.use('/api/*'");
 const chatPos = indexSrc.indexOf("app.post('/api/chat'");
 assert(authPos > 0 && authPos < chatPos, 'Auth middleware must be registered BEFORE /api/chat');
