@@ -9,26 +9,65 @@
     creative: { label: "🎬 Creative Director", prompt: "Act as a professional cinematic creative director and AI prompt engineer. Give original, detailed creative ideas." }
   };
 
-  let mode = localStorage.getItem("vedu_mode") || "default";
+  let mode = "default";
+  try {
+    const savedMode = localStorage.getItem("vedu_mode");
+    if (savedMode && MODES[savedMode]) mode = savedMode;
+  } catch (e) {}
+
   const getM = () => {
-    try { return JSON.parse(localStorage.getItem("vedu_memories") || "[]"); }
-    catch (e) { return []; }
-  };
-  const saveM = a => {
-    localStorage.setItem("vedu_memories", JSON.stringify(a));
-    renderM();
-  };
-  const addM = value => {
-    const v = String(value || "").trim();
-    if (!v) return;
-    const a = getM();
-    if (!a.includes(v)) { a.push(v); saveM(a); }
+    try {
+      const parsed = JSON.parse(localStorage.getItem("vedu_memories") || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
   };
 
-  window.delVM = i => {
+  const saveM = (a) => {
+    try {
+      localStorage.setItem("vedu_memories", JSON.stringify(a));
+    } catch (e) {
+      alert("Memory storage full or unavailable.");
+    }
+    renderM();
+  };
+
+  const addM = (value) => {
+    const v = String(value || "").trim().slice(0, 300);
+    if (!v) return;
     const a = getM();
-    a.splice(i, 1);
-    saveM(a);
+    if (!a.includes(v)) {
+      a.push(v);
+      saveM(a);
+    }
+  };
+
+  window.delVM = (i) => {
+    const a = getM();
+    if (i >= 0 && i < a.length) {
+      a.splice(i, 1);
+      saveM(a);
+    }
+  };
+
+  window.veduSetMode = (k) => {
+    if (!MODES[k]) return;
+    mode = k;
+    try { localStorage.setItem("vedu_mode", k); } catch (e) {}
+    const bar = document.getElementById("vedu-gems-bar");
+    if (bar) {
+      bar.querySelectorAll("button").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === k);
+      });
+    }
+  };
+
+  window.veduOpenMemoryModal = () => {
+    mount();
+    renderM();
+    const modal = document.getElementById("vedu-mem-modal");
+    if (modal) modal.style.display = "flex";
   };
 
   function renderM() {
@@ -53,24 +92,31 @@
       const del = document.createElement("button");
       del.textContent = "🗑️";
       del.type = "button";
-      del.style.cssText = "background:none;border:0;color:#f28b82;cursor:pointer";
+      del.setAttribute("aria-label", "Delete memory");
+      del.style.cssText = "background:none;border:0;color:#f28b82;cursor:pointer;font-size:15px";
       del.onclick = () => window.delVM(i);
       item.append(span, del);
       list.appendChild(item);
     });
   }
 
-  const style = document.createElement("style");
-  style.textContent = `
-    #vedu-mem-btn{position:static!important;top:auto!important;right:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;align-self:flex-start!important;margin:2px 4px 10px!important;width:auto!important;max-width:150px!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;background:rgba(30,31,40,.92)!important;color:#e3e3e3!important;border:1px solid rgba(180,170,210,.24)!important;border-radius:18px!important;padding:7px 11px!important;font-size:12px!important;line-height:1.2!important;cursor:pointer!important;box-shadow:0 3px 12px rgba(0,0,0,.18)!important} .top{display:flex!important;align-items:center!important;gap:12px!important}
-    #vedu-gems-bar{display:flex;gap:6px;overflow-x:auto;padding:5px 12px 8px;max-width:760px;margin:0 auto;scrollbar-width:none}
-    .vedu-gem-pill{background:#1e1f20;color:#c4c7c5;border:1px solid #444;border-radius:16px;padding:6px 12px;font-size:12px;white-space:nowrap;cursor:pointer}
-    .vedu-gem-pill.active{background:#004a77;color:#c2e7ff;border-color:#7fcfff}
-    #vedu-mem-modal{display:none;position:fixed;inset:0;background:#000c;z-index:100000;align-items:center;justify-content:center;padding:16px}
-    #vedu-mem-box{background:#1e1f20;border:1px solid #444;border-radius:18px;width:100%;max-width:420px;padding:18px;color:#eee;font-family:Arial,sans-serif}
-    .vedu-mem-item{display:flex;justify-content:space-between;align-items:center;background:#131314;padding:9px 12px;border-radius:10px;margin-top:8px;font-size:13px;gap:8px}
-  `;
-  document.head.appendChild(style);
+  if (!document.getElementById("vedu-ext-style")) {
+    const style = document.createElement("style");
+    style.id = "vedu-ext-style";
+    style.textContent = `
+      #vedu-mem-btn{position:static!important;display:flex!important;align-items:center!important;justify-content:center!important;align-self:flex-start!important;margin:4px 0 10px!important;width:100%!important;background:rgba(30,31,40,.92)!important;color:#e3e3e3!important;border:1px solid rgba(180,170,210,.24)!important;border-radius:12px!important;padding:9px 12px!important;font-size:13px!important;line-height:1.2!important;cursor:pointer!important}
+      #vedu-gems-bar{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 7px;max-width:760px;margin:0 auto;scrollbar-width:none}
+      #vedu-gems-bar::-webkit-scrollbar{display:none}
+      .vedu-gem-pill{background:#1e1f20;color:#c4c7c5;border:1px solid #444;border-radius:16px;padding:6px 12px;font-size:12px;white-space:nowrap;cursor:pointer;transition:.15s}
+      .vedu-gem-pill.active{background:#004a77;color:#c2e7ff;border-color:#7fcfff}
+      #vedu-mem-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:100950;align-items:center;justify-content:center;padding:16px}
+      #vedu-mem-box{background:#1e1f20;border:1px solid #444;border-radius:18px;width:100%;max-width:420px;padding:18px;color:#eee;font-family:Arial,sans-serif}
+      .vedu-mem-item{display:flex;justify-content:space-between;align-items:center;background:#131314;padding:9px 12px;border-radius:10px;margin-top:8px;font-size:13px;gap:8px}
+      body.vedu-light #vedu-mem-btn,body.vedu-light .vedu-gem-pill{background:#fff!important;color:#222!important;border-color:#d0d0d0!important}
+      body.vedu-light .vedu-gem-pill.active{background:#d3e3fd!important;color:#062e6f!important;border-color:#1a73e8!important}
+    `;
+    document.head.appendChild(style);
+  }
 
   function mount() {
     if (!document.body) return;
@@ -80,104 +126,94 @@
       modal.id = "vedu-mem-modal";
       modal.innerHTML = `
         <div id="vedu-mem-box">
-          <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
             <strong>🧠 VEDU AI Memory</strong>
-            <button id="vedu-mem-close" style="background:none;border:0;color:#aaa;font-size:20px">✕</button>
+            <button id="vedu-mem-close" type="button" aria-label="Close memory" style="background:none;border:0;color:#aaa;font-size:22px;cursor:pointer">✕</button>
           </div>
           <div style="display:flex;gap:7px">
-            <input id="vedu-mem-input" placeholder="Mera naam Swyam hai..." style="min-width:0;flex:1;background:#131314;border:1px solid #444;border-radius:10px;padding:9px;color:white">
-            <button id="vedu-mem-save" style="background:#a8c7fa;color:#062e6f;border:0;border-radius:10px;padding:0 14px">Save</button>
+            <input id="vedu-mem-input" placeholder="Jaise: Mera naam Shreyansh hai..." style="min-width:0;flex:1;background:#131314;border:1px solid #444;border-radius:10px;padding:10px;color:white">
+            <button id="vedu-mem-save" type="button" style="background:#a8c7fa;color:#062e6f;border:0;border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer">Save</button>
           </div>
           <div id="vedu-mem-list" style="max-height:220px;overflow-y:auto;margin-top:10px"></div>
         </div>`;
       document.body.appendChild(modal);
-      modal.onclick = e => { if (e.target === modal) modal.style.display = "none"; };
-      document.getElementById("vedu-mem-close").onclick = () => modal.style.display = "none";
-      document.getElementById("vedu-mem-save").onclick = () => {
-        const input = document.getElementById("vedu-mem-input");
-        addM(input.value);
-        input.value = "";
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.style.display = "none";
+      });
+      document.getElementById("vedu-mem-close").addEventListener("click", () => {
+        modal.style.display = "none";
+      });
+      const saveAction = () => {
+        const inp = document.getElementById("vedu-mem-input");
+        if (!inp || !inp.value.trim()) return;
+        addM(inp.value);
+        inp.value = "";
       };
+      document.getElementById("vedu-mem-save").addEventListener("click", saveAction);
+      document.getElementById("vedu-mem-input").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          saveAction();
+        }
+      });
     }
 
-
-    const saveBtn = document.getElementById("vedu-mem-save");
-    const memInput = document.getElementById("vedu-mem-input");
-    const closeBtn = document.getElementById("vedu-mem-close");
-    const modal = document.getElementById("vedu-mem-modal");
-
-    if (saveBtn && memInput) {
-      saveBtn.onclick = () => {
-        if (!memInput.value.trim()) return;
-        addM(memInput.value);
-        memInput.value = "";
-      };
-    }
-    if (closeBtn && modal) {
-      closeBtn.onclick = () => modal.style.display = "none";
-    }
-
-    if (!document.getElementById("vedu-mem-btn")) {
-      const b = document.createElement("button");
-      b.id = "vedu-mem-btn";
-      b.type = "button";
-      b.onclick = () => {
+    let memButton = document.getElementById("vedu-mem-btn");
+    if (!memButton) {
+      memButton = document.createElement("button");
+      memButton.id = "vedu-mem-btn";
+      memButton.type = "button";
+      memButton.addEventListener("click", () => {
+        if (typeof window.closeSidebar === "function") window.closeSidebar();
         renderM();
-        document.getElementById("vedu-mem-modal").style.display = "flex";
-      };
-      document.body.appendChild(b);
+        const modal = document.getElementById("vedu-mem-modal");
+        if (modal) modal.style.display = "flex";
+      });
     }
-    const memButton = document.getElementById("vedu-mem-btn");
+
     const sidebar = document.getElementById("sidebar");
     const historyTitle = sidebar && sidebar.querySelector(".history");
-    if (memButton && historyTitle && memButton.parentElement !== sidebar) {
-      historyTitle.insertAdjacentElement("afterend", memButton);
-    } else if (memButton && historyTitle && memButton.previousElementSibling !== historyTitle) {
-      historyTitle.insertAdjacentElement("afterend", memButton);
+    if (historyTitle && memButton.parentElement !== sidebar) {
+      historyTitle.insertAdjacentElement("beforebegin", memButton);
+    } else if (!historyTitle && memButton.parentElement !== document.body) {
+      document.body.appendChild(memButton);
     }
     renderM();
 
     const input = document.getElementById("input");
     const wrapper = input && input.parentElement;
-    if (wrapper && !document.getElementById("vedu-gems-bar")) {
+    if (wrapper && wrapper.parentNode && !document.getElementById("vedu-gems-bar")) {
       const bar = document.createElement("div");
       bar.id = "vedu-gems-bar";
-      Object.keys(MODES).forEach(k => {
+      Object.keys(MODES).forEach((k) => {
         const b = document.createElement("button");
         b.type = "button";
+        b.dataset.mode = k;
         b.className = "vedu-gem-pill" + (mode === k ? " active" : "");
         b.textContent = MODES[k].label;
-        b.onclick = () => {
-          mode = k;
-          localStorage.setItem("vedu_mode", k);
-          bar.querySelectorAll("button").forEach(x => x.classList.remove("active"));
-          b.classList.add("active");
-        };
+        b.addEventListener("click", () => window.veduSetMode(k));
         bar.appendChild(b);
       });
       wrapper.parentNode.insertBefore(bar, wrapper);
     }
   }
 
-  const originalFetch = window.fetch;
-  window.fetch = async function (url, options) {
-    if (typeof url === "string" &&
-        (url.includes("/api/chat") || url.includes("/api/stream")) &&
-        options && options.body) {
+  // Single fetch wrapper for VEDU memory & mode context injection
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = async function (resource, options) {
+    const url = typeof resource === "string" ? resource : (resource && resource.url) || "";
+    if ((url.includes("/api/chat") || url.includes("/api/stream")) && options && typeof options.body === "string") {
       try {
         const data = JSON.parse(options.body);
         if (Array.isArray(data.messages) && data.messages.length) {
           const last = data.messages[data.messages.length - 1];
           const t = String((last && (last.text || last.content)) || "").trim();
 
-          if (/^(yaad rakhna|yaad rakh|remember)/i.test(t)) {
+          if (/^(yaad rakhna|yaad rakh|remember that|remember)[:\s,-]/i.test(t)) {
             addM(t.replace(/^(yaad rakhna|yaad rakh|remember that|remember)[:\s,-]*/i, ""));
           }
-          const name = t.match(/(?:mera naam|my name is)\s+([a-zA-Z]{2,20})/i);
+          const name = t.match(/^(?:mera naam|my name is)\s+([a-zA-Z]{2,25})(?:\s+hai)?[.!]?$/i);
           if (name && name[1]) addM("User ka naam " + name[1] + " hai");
-
-          const weight = t.match(/(?:mera weight|my weight|weight)\s*([0-9]{2,3}\s*kg)/i);
-          if (weight && weight[1]) addM("User ka weight " + weight[1] + " hai");
 
           const memories = getM();
           const modePrompt = MODES[mode] ? MODES[mode].prompt : "";
@@ -189,10 +225,12 @@
         }
       } catch (e) {}
     }
-    return originalFetch.call(this, url, options);
+    return originalFetch(resource, options);
   };
 
-  mount();
-  setInterval(mount, 800);
-
-  })();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mount);
+  } else {
+    mount();
+  }
+})();
