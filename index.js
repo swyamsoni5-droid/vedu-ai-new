@@ -1441,24 +1441,6 @@ function branchCurrentChat(){
  const note=document.createElement("div");note.className="branch-note";note.textContent="Branched conversation";chat.prepend(note);
  closeSidebar();
 }
-let activeSpeakBtn = null;
-function toggleReadAloud(btn, rawText) {
-  if (!('speechSynthesis' in window)) return;
-  if (window.speechSynthesis.speaking) {
-    window.speechSynthesis.cancel();
-    if (activeSpeakBtn) activeSpeakBtn.classList.remove('active');
-    if (activeSpeakBtn === btn) { activeSpeakBtn = null; return; }
-  }
-  const cleanText = String(rawText || '').replace(/[*#`_~]/g, '').trim();
-  if (!cleanText) return;
-  const utter = new SpeechSynthesisUtterance(cleanText);
-  utter.lang = /[\u0900-\u097F]/.test(cleanText) ? 'hi-IN' : 'en-IN';
-  btn.classList.add('active');
-  activeSpeakBtn = btn;
-  utter.onend = utter.onerror = () => { btn.classList.remove('active'); activeSpeakBtn = null; };
-  window.speechSynthesis.speak(utter);
-}
-
 function responseActions(div, text){
  const bar=document.createElement('div');
  bar.className='message-actions';
@@ -1507,11 +1489,7 @@ function responseActions(div, text){
   option('⑂ Branch in new chat',()=>branchCurrentChat());
   bar.appendChild(menu);
  },'more-options');
- const speak = makeButton('Listen',
-  '<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
-  () => toggleReadAloud(speak, text));
-bar.append(speak, copy, like, dislike, regen, more);
-
+ bar.append(copy,like,dislike,regen,more);
  div.after(bar);
 }
 
