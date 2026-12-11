@@ -1167,7 +1167,7 @@ button.send svg path,
 .vedu-side-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding:14px 2px 0;border-top:1px solid #393939}
 .vedu-side-chat{display:flex;align-items:center;gap:10px;background:#3b82f6;color:#fff;border:0;border-radius:28px;padding:11px 22px;font-size:15px;font-weight:600}
 .vedu-side-chat .vedu-side-ico{color:#fff}
-.vedu-side-account{width:44px;height:44px;border-radius:50%;border:1px solid #555;background:#555f61;color:#fff;font-size:16px;font-weight:600}
+.vedu-side-account{width:44px;height:44px;border-radius:50%;border:1px solid #555;background:#555f61;color:#fff;font-size:16px;font-weight:600};cursor:pointer;display:grid;place-items:center;position:relative;z-index:100801
 @media(max-width:650px){.sidebar{left:-290px!important;transition:left .22s ease!important}.sidebar.open{left:0!important}.main{width:100%}}
 #vedu-side-modal{display:none;position:fixed;inset:0;z-index:100700;background:#0009;align-items:center;justify-content:center;padding:18px}
 #vedu-side-modal.open{display:flex}
