@@ -2168,7 +2168,7 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
     const topBar = document.querySelector('.top');
     const sideBottom = document.querySelector('.vedu-side-bottom');
     if(profileWrap && sideBottom && profileWrap.parentElement !== sideBottom) sideBottom.appendChild(profileWrap);
-    if(profileWrap){profileWrap.style.cssText='position:absolute;right:2px;bottom:60px;top:auto;left:auto;z-index:100800;width:260px;max-width:calc(100vw - 36px);';}
+    if(profileWrap){[['position','absolute'],['right','2px'],['bottom','60px'],['top','auto'],['left','auto'],['z-index','100800'],['width','260px'],['max-width','calc(100vw - 36px)']].forEach(([k,v])=>profileWrap.style.setProperty(k,v,'important'));}
     if(menu){menu.style.top='auto';menu.style.bottom='46px';menu.style.right='0';}
     const avatarBtn = document.getElementById('gemini-avatar-btn');
     const menu = document.getElementById('gemini-profile-menu');
