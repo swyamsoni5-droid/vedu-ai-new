@@ -311,3 +311,88 @@
     obs.observe(document.body, { childList: true, subtree: true });
   });
 })();
+/* VEDU AI: Speaker + Mic + Project Delete Handler */
+(function () {
+  let activeSpeakBtn = null;
+  function toggleReadAloud(btn, rawText) {
+    if (!('speechSynthesis' in window)) return;
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      if (activeSpeakBtn) activeSpeakBtn.classList.remove('active');
+      if (activeSpeakBtn === btn) { activeSpeakBtn = null; return; }
+    }
+    const cleanText = String(rawText || '').replace(/[*#`_~]/g, '').trim();
+    if (!cleanText) return;
+    const utter = new SpeechSynthesisUtterance(cleanText);
+    utter.lang = /[\u0900-\u097F]/.test(cleanText) ? 'hi-IN' : 'en-IN';
+    btn.classList.add('active');
+    activeSpeakBtn = btn;
+    utter.onend = utter.onerror = () => { btn.classList.remove('active'); activeSpeakBtn = null; };
+    window.speechSynthesis.speak(utter);
+  }
+
+  function attachSpeakerButtons() {
+    document.querySelectorAll('#chat .message-actions').forEach((bar) => {
+      if (bar.querySelector('.vedu-speak-btn')) return;
+      const msgDiv = bar.previousElementSibling;
+      if (!msgDiv) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.title = 'Listen';
+      btn.className = 'vedu-speak-btn';
+      btn.innerHTML = '<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+      btn.onclick = () => toggleReadAloud(btn, msgDiv.innerText || msgDiv.textContent);
+      bar.prepend(btn);
+    });
+  }
+
+  function attachMicButton() {
+    const input = document.getElementById('input');
+    const sendBtn = document.getElementById('send');
+    if (!input || !sendBtn || document.getElementById('veduMicBtn')) return;
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return;
+
+    const micBtn = document.createElement('button');
+    micBtn.id = 'veduMicBtn';
+    micBtn.type = 'button';
+    micBtn.title = 'Voice Input (Mic)';
+    micBtn.style.cssText = 'background:transparent;border:none;color:#aeb2c0;cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;';
+    micBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+
+    const rec = new SpeechRec();
+    rec.interimResults = true;
+    rec.lang = 'hi-IN';
+    let listening = false;
+
+    micBtn.onclick = () => {
+      if (listening) { rec.stop(); return; }
+      try { rec.start(); } catch (e) {}
+    };
+    rec.onstart = () => { listening = true; micBtn.style.color = '#ef4444'; };
+    rec.onend = () => { listening = false; micBtn.style.color = '#aeb2c0'; };
+    rec.onresult = (e) => {
+      let transcript = '';
+      for (let i = 0; i < e.results.length; i++) transcript += e.results[i][0].transcript;
+      input.value = transcript;
+      input.dispatchEvent(new Event('input'));
+    };
+
+    sendBtn.parentNode.insertBefore(micBtn, sendBtn);
+  }
+
+  const obs = new MutationObserver(() => { attachSpeakerButtons(); attachMicButton(); });
+  window.addEventListener('DOMContentLoaded', () => {
+    attachSpeakerButtons();
+    attachMicButton();
+    obs.observe(document.body, { childList: true, subtree: true });
+  });
+})();
+
+window.veduDeleteProject = window.veduDeleteProject || function (id) {
+  if (!id) return;
+  try {
+    const list = JSON.parse(localStorage.getItem('veduProjects') || '[]').filter((p) => p && p.id !== id);
+    localStorage.setItem('veduProjects', JSON.stringify(list));
+  } catch (e) {}
+};
