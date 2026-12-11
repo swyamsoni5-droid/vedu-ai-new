@@ -69,3 +69,160 @@
     obs.observe(document.body, { childList: true, subtree: true });
   });
 })();
+(function () {
+  if (window.__VEDU_MD_INSTALLED__) return;
+  window.__VEDU_MD_INSTALLED__ = true;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .vedu-md { line-height: 1.65; word-break: break-word; }
+    .vedu-md p { margin: 0 0 10px 0; }
+    .vedu-md p:last-child { margin-bottom: 0; }
+    .vedu-md h1, .vedu-md h2, .vedu-md h3 {
+      margin: 14px 0 8px 0; font-weight: 700; color: #e2d9ff; line-height: 1.3;
+    }
+    .vedu-md h1 { font-size: 1.25em; }
+    .vedu-md h2 { font-size: 1.12em; }
+    .vedu-md h3 { font-size: 1.02em; }
+    .vedu-md ul, .vedu-md ol { margin: 6px 0 10px 0; padding-left: 22px; }
+    .vedu-md li { margin-bottom: 4px; }
+    .vedu-md strong { color: #ffffff; font-weight: 700; }
+    .vedu-md code.vedu-inline {
+      background: rgba(197, 138, 249, 0.16); color: #e9d5ff;
+      padding: 2px 6px; border-radius: 5px; font-family: ui-monospace, monospace; font-size: 0.9em;
+    }
+    .vedu-code-wrap {
+      margin: 10px 0; border-radius: 10px; overflow: hidden;
+      background: #0f1016; border: 1px solid rgba(197, 138, 249, 0.25);
+    }
+    .vedu-code-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 12px; background: #1c1e29; color: #aeb2c0;
+      font-size: 12px; font-family: ui-monospace, monospace;
+    }
+    .vedu-copy-btn {
+      background: rgba(197, 138, 249, 0.18); color: #e9d5ff; border: none;
+      border-radius: 6px; padding: 3px 10px; font-size: 12px; cursor: pointer;
+    }
+    .vedu-copy-btn:active { opacity: 0.8; }
+    .vedu-code-wrap pre {
+      margin: 0; padding: 12px; overflow-x: auto; color: #eceef2;
+      font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.5;
+    }
+  `;
+  document.head.appendChild(style);
+
+  function escHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function renderVeduMarkdown(raw) {
+    const codeBlocks = [];
+    let text = String(raw || '').replace(/\r\n/g, '\n');
+
+    text = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, function (_, lang, code) {
+      const idx = codeBlocks.length;
+      const label = (lang || 'code').toUpperCase();
+      const cleanCode = code.replace(/\n$/, '');
+      codeBlocks.push(
+        '<div class="vedu-code-wrap">' +
+          '<div class="vedu-code-head"><span>' + escHtml(label) + '</span>' +
+          '<button type="button" class="vedu-copy-btn" data-copy-idx="' + idx + '">Copy</button></div>' +
+          '<pre><code>' + escHtml(cleanCode) + '</code></pre>' +
+        '</div>'
+      );
+      return '\n@@VEDU_CODE_' + idx + '@@\n';
+    });
+
+    text = escHtml(text);
+
+    text = text.replace(/`([^`\n]+)`/g, '<code class="vedu-inline">$1</code>');
+    text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    text = text.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+
+    const lines = text.split('\n');
+    const out = [];
+    let inUl = false;
+    let inOl = false;
+
+    function closeLists() {
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (inOl) { out.push('</ol>'); inOl = false; }
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const codeMatch = line.trim().match(/^@@VEDU_CODE_(\d+)@@$/);
+      if (codeMatch) {
+        closeLists();
+        out.push(codeBlocks[Number(codeMatch[1])]);
+        continue;
+      }
+      if (/^###\s+/.test(line)) {
+        closeLists();
+        out.push('<h3>' + line.replace(/^###\s+/, '') + '</h3>');
+      } else if (/^##\s+/.test(line)) {
+        closeLists();
+        out.push('<h2>' + line.replace(/^##\s+/, '') + '</h2>');
+      } else if (/^#\s+/.test(line)) {
+        closeLists();
+        out.push('<h1>' + line.replace(/^#\s+/, '') + '</h1>');
+      } else if (/^[-*•]\s+/.test(line)) {
+        if (inOl) { out.push('</ol>'); inOl = false; }
+        if (!inUl) { out.push('<ul>'); inUl = true; }
+        out.push('<li>' + line.replace(/^[-*•]\s+/, '') + '</li>');
+      } else if (/^\d+\.\s+/.test(line)) {
+        if (inUl) { out.push('</ul>'); inUl = false; }
+        if (!inOl) { out.push('<ol>'); inOl = true; }
+        out.push('<li>' + line.replace(/^\d+\.\s+/, '') + '</li>');
+      } else if (line.trim() === '') {
+        closeLists();
+      } else {
+        closeLists();
+        out.push('<p>' + line + '</p>');
+      }
+    }
+    closeLists();
+    return out.join('');
+  }
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.vedu-copy-btn');
+    if (!btn) return;
+    const wrap = btn.closest('.vedu-code-wrap');
+    const pre = wrap && wrap.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      const old = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(function () { btn.textContent = old; }, 1500);
+    });
+  });
+
+  function formatBotBubbles() {
+    const candidates = document.querySelectorAll(
+      '.msg.model .bubble, .msg.bot .bubble, .message.model .text, .message.assistant .content, [data-role="model"] .bubble'
+    );
+    candidates.forEach(function (el) {
+      if (el.querySelector('textarea, input')) return;
+      const raw = el.dataset.veduRaw || el.innerText;
+      if (!raw || !raw.trim()) return;
+      if (el.dataset.veduLastRendered === raw) return;
+      el.dataset.veduRaw = raw;
+      el.dataset.veduLastRendered = raw;
+      el.classList.add('vedu-md');
+      el.innerHTML = renderVeduMarkdown(raw);
+    });
+  }
+
+  let timer = null;
+  const observer = new MutationObserver(function () {
+    clearTimeout(timer);
+    timer = setTimeout(formatBotBubbles, 180);
+  });
+
+  window.addEventListener('DOMContentLoaded', function () {
+    formatBotBubbles();
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+})();
