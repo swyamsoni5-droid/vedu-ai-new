@@ -8,74 +8,74 @@ const app = new Hono();
 let aiClient;
 
 async function getAI() {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error('Gemini API key missing');
-  }
-  if (!aiClient) {
-    const { GoogleGenAI } = await import('@google/genai');
-    aiClient = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY
-    });
-  }
-  return aiClient;
+if (!process.env.GEMINI_API_KEY) {
+throw new Error('Gemini API key missing');
+}
+if (!aiClient) {
+const { GoogleGenAI } = await import('@google/genai');
+aiClient = new GoogleGenAI({
+apiKey: process.env.GEMINI_API_KEY
+});
+}
+return aiClient;
 }
 
 // 1. Auth Middleware registered BEFORE protected /api/* routes
 app.use('/api/*', async (c, next) => {
-  if (c.req.path === '/api/health') return next();
-  const authHeader = c.req.header('Authorization') || '';
-  const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-  if (!idToken) return c.json({ error: 'Unauthorized: Login required' }, 401);
-  try {
-    const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyD7lRXYTxg1kax1SA23qtSgD2B8YySOQOs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken })
-    });
-    if (!r.ok) return c.json({ error: 'Invalid or expired session' }, 401);
-    const data = await r.json();
-    if (!data.users || !data.users.length) return c.json({ error: 'User not found' }, 401);
-    c.set('user', data.users[0]);
-    await next();
-  } catch (e) {
-    return c.json({ error: 'Auth verification failed' }, 401);
-  }
+if (c.req.path === '/api/health') return next();
+const authHeader = c.req.header('Authorization') || '';
+const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+if (!idToken) return c.json({ error: 'Unauthorized: Login required' }, 401);
+try {
+const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyD7lRXYTxg1kax1SA23qtSgD2B8YySOQOs', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ idToken })
+});
+if (!r.ok) return c.json({ error: 'Invalid or expired session' }, 401);
+const data = await r.json();
+if (!data.users || !data.users.length) return c.json({ error: 'User not found' }, 401);
+c.set('user', data.users[0]);
+await next();
+} catch (e) {
+return c.json({ error: 'Auth verification failed' }, 401);
+}
 });
 
 app.get('/api/health', (c) => {
-  return c.json({ app: 'VEDU AI', status: 'online' });
+return c.json({ app: 'VEDU AI', status: 'online' });
 });
 
 app.post('/api/live-token', async (c) => {
-  try {
-    const { GoogleGenAI } = await import('@google/genai');
-    const liveAI = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-      httpOptions: { apiVersion: 'v1beta' }
-    });
+try {
+const { GoogleGenAI } = await import('@google/genai');
+const liveAI = new GoogleGenAI({
+apiKey: process.env.GEMINI_API_KEY,
+httpOptions: { apiVersion: 'v1beta' }
+});
 
-    const token = await liveAI.authTokens.create({
-      config: {
-        uses: 1,
-        expireTime: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-        newSessionExpireTime: new Date(Date.now() + 60 * 1000).toISOString(),
-        liveConnectConstraints: {
-          model: 'gemini-3.1-flash-live-preview',
-          config: {
-            responseModalities: ['AUDIO'],
-            inputAudioTranscription: {},
-            outputAudioTranscription: {},
-            systemInstruction: 'You are VEDU AI, created by Shreyansh Soni. Listen carefully and reply naturally in the same language as the user. Always speak your answer aloud in a clear conversational voice.'
-          }
-        }
-      }
-    });
+const token = await liveAI.authTokens.create({
+config: {
+uses: 1,
+expireTime: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+newSessionExpireTime: new Date(Date.now() + 60 * 1000).toISOString(),
+liveConnectConstraints: {
+model: 'gemini-3.1-flash-live-preview',
+config: {
+responseModalities: ['AUDIO'],
+inputAudioTranscription: {},
+outputAudioTranscription: {},
+systemInstruction: 'You are VEDU AI, created by Shreyansh Soni. Listen carefully and reply naturally in the same language as the user. Always speak your answer aloud in a clear conversational voice.'
+}
+}
+}
+});
 
-    return c.json({ token: token.name, model: 'gemini-3.1-flash-live-preview' });
-  } catch (error) {
-    console.error('Live token error:', error.message);
-    return c.json({ error: 'Live Voice token could not be created.' }, 500);
-  }
+return c.json({ token: token.name, model: 'gemini-3.1-flash-live-preview' });
+} catch (error) {
+console.error('Live token error:', error.message);
+return c.json({ error: 'Live Voice token could not be created.' }, 500);
+}
 });
 
 app.post('/api/image', async (c) => {
@@ -871,6 +871,40 @@ function branchCurrentChat() {
   closeSidebar();
 }
 
+let activeSpeakBtn = null;
+
+function toggleReadAloud(btn, rawText) {
+  if (!('speechSynthesis' in window)) {
+    alert('Is device par Read Aloud support nahi hai.');
+    return;
+  }
+  if (window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+    if (activeSpeakBtn) activeSpeakBtn.classList.remove('active');
+    if (activeSpeakBtn === btn) {
+      activeSpeakBtn = null;
+      return;
+    }
+  }
+  const cleanText = String(rawText || '').replace(/[*#`_~]/g, '').trim();
+  if (!cleanText) return;
+  const utter = new SpeechSynthesisUtterance(cleanText);
+  const hasHindi = /[\u0900-\u097F]/.test(cleanText);
+  utter.lang = hasHindi ? 'hi-IN' : 'en-IN';
+  utter.rate = 1.0;
+  btn.classList.add('active');
+  activeSpeakBtn = btn;
+  utter.onend = () => {
+    btn.classList.remove('active');
+    activeSpeakBtn = null;
+  };
+  utter.onerror = () => {
+    btn.classList.remove('active');
+    activeSpeakBtn = null;
+  };
+  window.speechSynthesis.speak(utter);
+}
+
 function responseActions(div, text) {
   const bar = document.createElement('div');
   bar.className = 'message-actions';
@@ -885,6 +919,10 @@ function responseActions(div, text) {
     b.onclick = action;
     return b;
   }
+
+  const speak = makeButton('Listen',
+    '<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+    () => toggleReadAloud(speak, text));
 
   const copy = makeButton('Copy',
     '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>',
@@ -932,7 +970,7 @@ function responseActions(div, text) {
       bar.appendChild(menu);
     }, 'more-options');
 
-  bar.append(copy, like, dislike, regen, more);
+  bar.append(speak, copy, like, dislike, regen, more);
   div.after(bar);
 }
 
