@@ -1402,7 +1402,7 @@ function newChat(){
  currentChatId=null;
  chat.innerHTML='';
  welcome.style.display='block';
- document.getElementById('sidebar').classList.remove('open');
+ closeSidebar();
 }
 async function _checkImg(){const t=input.value.trim();if(/(draw|generate|create|banao|dikhao|imagine).*(image|photo|pic|picture|tasveer|art|wallpaper|bike|car|boy|girl)|(image|photo|pic|picture|tasveer).*(draw|generate|create|banao|dikhao)|^(draw|imagine)\b/i.test(t)){welcome.style.display="none";addMessage(t,"user");input.value="";const b=addMessage("🎨 Photo bana raha hoon...","bot");const u="https://image.pollinations.ai/prompt/"+encodeURIComponent(t)+"?width=768&height=768&nologo=true&seed="+Math.floor(Math.random()*99999);const im=document.createElement("img");im.src=u;im.style.cssText="max-width:100%;border-radius:14px;display:block;margin-bottom:8px";const a=document.createElement("a");a.href=u;a.download="vedu-ai.jpg";a.textContent="⬇ Download Photo";a.style.cssText="display:inline-block;padding:6px 12px;background:#282a2c;color:#8ab4f8;border-radius:8px;text-decoration:none;font-size:13px";im.onload=()=>{b.textContent="";b.appendChild(im);b.appendChild(a);if(typeof saveCurrentChat==="function")saveCurrentChat()};im.onerror=()=>{b.textContent="Photo load nahi ho payi."};return true}return false}
 async function handleKey(e){
@@ -1439,7 +1439,7 @@ function branchCurrentChat(){
  history.forEach(m=>addMessage(m.text,m.role==="user"?"user":"bot"));
  saveCurrentChat();
  const note=document.createElement("div");note.className="branch-note";note.textContent="Branched conversation";chat.prepend(note);
- document.getElementById("sidebar").classList.remove("open");
+ closeSidebar();
 }
 function responseActions(div, text){
  const bar=document.createElement('div');
