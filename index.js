@@ -20,7 +20,7 @@ async function getAI() {
   return aiClient;
 }
 
-// 1. Auth Middleware MUST be registered BEFORE protected /api/* routes
+// 1. Auth Middleware registered BEFORE protected /api/* routes
 app.use('/api/*', async (c, next) => {
   if (c.req.path === '/api/health') return next();
   const authHeader = c.req.header('Authorization') || '';
@@ -1441,7 +1441,7 @@ async function sendVoiceText() {
 
   add('Share chat', icon.share, async () => {
     if (!history.length) { alert('Share karne ke liye chat khaali hai.'); return; }
-    const body = history.map((m) => (m.role === 'user' ? 'You: ' : 'VEDU AI: ') + (m.text || '[attachment]')).join('\n\n');
+    const body = history.map((m) => (m.role === 'user' ? 'You: ' : 'VEDU AI: ') + (m.text || '[attachment]')).join('\\n\\n');
     try {
       if (navigator.share) await navigator.share({ title: 'VEDU AI conversation', text: body });
       else if (navigator.clipboard) { await navigator.clipboard.writeText(body); alert('Chat copied!'); }
@@ -1468,7 +1468,7 @@ async function sendVoiceText() {
       let pin = localStorage.getItem('veduChatPin');
       if (!pin) {
         pin = prompt('4-8 digit ka chat PIN banayein');
-        if (!pin || !/^\d{4,8}$/.test(pin)) { alert('PIN 4 se 8 digits ka hona chahiye.'); return; }
+        if (!pin || !/^\\d{4,8}$/.test(pin)) { alert('PIN 4 se 8 digits ka hona chahiye.'); return; }
         localStorage.setItem('veduChatPin', pin);
       }
       const p = prompt('Is chat ko lock karne ke liye PIN confirm karein');
