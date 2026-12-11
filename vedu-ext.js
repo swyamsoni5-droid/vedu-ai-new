@@ -1,89 +1,5 @@
-/* VEDU AI: Complete Clean Extension (Zero-Backtick) */
+/* VEDU AI: Clean Speaker + Single Mic Only */
 (function () {
-  var st = document.createElement('style');
-  st.textContent =
-    '#sidebar{transition:transform .25s ease!important}' +
-    '#sidebar:not(.open){transform:translateX(-105%)!important;pointer-events:none!important}' +
-    '#sidebar.open{transform:translateX(0)!important;pointer-events:auto!important}' +
-    '.vedu-ext-panel{position:fixed;inset:0;background:rgba(7,10,20,.84);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}' +
-    '.vedu-ext-card{background:#13182b;border:1px solid #2b3558;color:#eef2ff;border-radius:16px;width:100%;max-width:420px;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,.5)}' +
-    '.vedu-ext-head{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:17px;margin-bottom:12px}' +
-    '.vedu-ext-close{background:none;border:none;color:#aeb2c0;font-size:22px;cursor:pointer}';
-  document.head.appendChild(st);
-
-  function closeSb() {
-    var sb = document.getElementById('sidebar');
-    var bd = document.getElementById('sidebarBackdrop');
-    if (sb) sb.classList.remove('open');
-    if (bd) bd.classList.remove('open', 'show');
-  }
-
-  function showBox(title, html) {
-    closeSb();
-    var old = document.querySelector('.vedu-ext-panel');
-    if (old) old.remove();
-    var w = document.createElement('div');
-    w.className = 'vedu-ext-panel';
-    w.innerHTML =
-      '<div class="vedu-ext-card">' +
-      '<div class="vedu-ext-head"><span>' + title + '</span>' +
-      '<button class="vedu-ext-close" type="button">✕</button></div>' +
-      '<div>' + html + '</div></div>';
-    w.onclick = function (e) {
-      if (e.target === w || e.target.classList.contains('vedu-ext-close')) w.remove();
-    };
-    document.body.appendChild(w);
-  }
-
-  function bindSb() {
-    var sb = document.getElementById('sidebar');
-    if (!sb || sb.dataset.veduBound) return;
-    sb.dataset.veduBound = '1';
-    sb.addEventListener('click', function (e) {
-      var item = e.target.closest('button, a, div');
-      if (!item || !sb.contains(item)) return;
-      var label = (item.innerText || '').trim();
-      var input = document.getElementById('input');
-
-      if (label === 'New chat') {
-        closeSb();
-        if (typeof window.newChat === 'function') window.newChat();
-      } else if (label === 'Images') {
-        closeSb();
-        if (input) { input.value = 'Generate an image of '; input.focus(); }
-      } else if (label === 'Library') {
-        var imgs = Array.prototype.map.call(document.querySelectorAll('#chat img'), function (i) {
-          return '<img src="' + i.src + '" style="width:100%;border-radius:10px;margin-bottom:8px;">';
-        }).join('');
-        showBox('Library', imgs || '<p style="color:#aeb2c0;">Abhi chat mein koi saved image nahi hai.</p>');
-      } else if (label === 'Customize') {
-        var saved = localStorage.getItem('veduCustomPrompt') || '';
-        showBox(
-          'Customize VEDU AI',
-          '<textarea id="veduCustBox" rows="4" style="width:100%;background:#0c1020;color:#fff;border:1px solid #2b3558;border-radius:10px;padding:10px;" placeholder="VEDU AI ko kaise jawab dena chahiye...">' +
-            saved +
-            '</textarea>' +
-            '<button id="veduSaveCust" type="button" style="margin-top:10px;width:100%;padding:10px;border:none;border-radius:10px;background:#3b82f6;color:#fff;font-weight:600;">Save</button>'
-        );
-        var b = document.getElementById('veduSaveCust');
-        if (b) {
-          b.onclick = function () {
-            localStorage.setItem('veduCustomPrompt', document.getElementById('veduCustBox').value);
-            var p = document.querySelector('.vedu-ext-panel');
-            if (p) p.remove();
-          };
-        }
-      } else if (label === 'Projects') {
-        showBox('Projects', '<p style="color:#aeb2c0;">Apne project ka naam chat mein likh kar shuru karein.</p>');
-      } else if (label === 'Remote') {
-        showBox('Remote Status', '<p style="color:#a5f3fc;">Server: Online</p><p style="color:#aeb2c0;font-size:13px;">URL: ' + location.origin + '</p>');
-      } else if (label === 'Explore') {
-        closeSb();
-        if (input) { input.value = 'Aaj ki top tech aur AI news batao'; input.focus(); }
-      }
-    });
-  }
-
   var activeBtn = null;
   function readAloud(btn, raw) {
     if (!('speechSynthesis' in window)) return;
@@ -146,19 +62,10 @@
     sendBtn.parentNode.insertBefore(mic, sendBtn);
   }
 
-  var obs = new MutationObserver(function () { bindSb(); addSpeakers(); addSingleMic(); });
+  var obs = new MutationObserver(function () { addSpeakers(); addSingleMic(); });
   window.addEventListener('DOMContentLoaded', function () {
-    bindSb();
     addSpeakers();
     addSingleMic();
     obs.observe(document.body, { childList: true, subtree: true });
   });
 })();
-
-window.veduDeleteProject = window.veduDeleteProject || function (id) {
-  if (!id) return;
-  try {
-    var list = JSON.parse(localStorage.getItem('veduProjects') || '[]').filter(function (p) { return p && p.id !== id; });
-    localStorage.setItem('veduProjects', JSON.stringify(list));
-  } catch (e) {}
-};
