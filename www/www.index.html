@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VEDU</title>
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0;height:100dvh;background:#16171d;color:#eceef2;
+    font-family:system-ui,-apple-system,sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  }
+  .vedu-logo{
+    font-size:44px;font-weight:800;letter-spacing:3px;
+    background:linear-gradient(90deg,#8ab4f8,#c58af9,#f28b82);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .conn-wrap{display:flex;align-items:center;gap:10px;color:#aeb2c0;font-size:15px}
+  .spinner{
+    width:18px;height:18px;border:2.5px solid rgba(197,138,249,0.25);
+    border-top-color:#c58af9;border-radius:50%;animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+  <div class="vedu-logo">VEDU</div>
+  <div class="conn-wrap"><div class="spinner"></div><span id="st">Connecting...</span></div>
+  <script>
+    const LIVE_URL = 'https://vedu-ai-new.onrender.com';
+    async function wakeAndGo() {
+      try {
+        const res = await fetch(LIVE_URL + '/api/health', { cache: 'no-store' });
+        if (res.ok) {
+          window.location.replace(LIVE_URL);
+          return;
+        }
+      } catch (e) {}
+      setTimeout(wakeAndGo, 2500);
+    }
+    wakeAndGo();
+  </script>
+</body>
+</html>
