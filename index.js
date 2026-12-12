@@ -99,6 +99,33 @@ app.get('/api/health', (c) => {
   return c.json({ app: 'VEDU AI', status: 'online' });
 });
 
+function buildGeminiHistory(messages) {
+  return messages.slice(-20).map((m) => {
+    const promptText = String(m.text || '').slice(0, 10000);
+    const parts = [{ text: promptText }];
+    if (m.image && m.image.data) {
+      parts.push({ inlineData: { mimeType: m.image.mimeType || 'image/jpeg', data: m.image.data } });
+    }
+    if (m.document && m.document.data) {
+      parts.push({ inlineData: { mimeType: m.document.mimeType || 'application/pdf', data: m.document.data } });
+    } else if (m.document && m.document.text) {
+      parts.push({ text: '\n\nAttached document (' + String(m.document.name || 'document').slice(0, 160) + '):\n' + String(m.document.text).slice(0, 120000) });
+    }
+    return { role: m.role === 'model' ? 'model' : 'user', parts };
+  });
+}
+
+function getGroundingSources(response) {
+  const candidate = response && response.candidates && response.candidates[0];
+  const metadata = candidate && candidate.groundingMetadata;
+  const chunks = metadata && Array.isArray(metadata.groundingChunks) ? metadata.groundingChunks : [];
+  const sources = chunks.map((chunk) => chunk && chunk.web).filter((web) => web && web.uri)
+    .filter((web, index, all) => all.findIndex((item) => item.uri === web.uri) === index)
+    .slice(0, 8);
+  const queries = metadata && Array.isArray(metadata.webSearchQueries) ? metadata.webSearchQueries : [];
+  return { sources, queries };
+}
+
 app.post('/api/chat', async (c) => {
   try {
     const body = await c.req.json();
@@ -108,12 +135,7 @@ app.post('/api/chat', async (c) => {
       return c.json({ error: 'Message required' }, 400);
     }
 
-    const history = messages.slice(-20).map((m) => ({
-      role: m.role === 'model' ? 'model' : 'user',
-      parts: m.image ? [{inlineData:{mimeType:m.image.mimeType||"image/jpeg",data:m.image.data}},{text:String(m.text||"Is photo ke baare me batao").slice(0,10000)}] : [{text:String(m.text||'').slice(0,10000)}]
-    }));
-
-    try{var _q=String(messages[messages.length-1].text||"");if(body.browseWeb||/news|khabar|aaj|live|score|weather|price|rate|kaun|kya/i.test(_q)){var _r=await fetch("https://news.google.com/rss/search?q="+encodeURIComponent(_q)+"&hl=hi&gl=IN&ceid=IN:hi");var _t=await _r.text();var _m=[..._t.matchAll(/<title>(.*?)<\/title>/g)].slice(2,7).map(x=>x[1].replace(/<!\[CDATA\[|\]\]>/g,""));if(_m.length)history[history.length-1].parts[0].text+="\n[Live Web search results (Google News RSS): "+_m.join(" | ")+"]";else if(body.browseWeb)history[history.length-1].parts[0].text+="\n[Web search requested, but no RSS results were available. Be transparent about this.]"}}catch(_e){}
+    const history = buildGeminiHistory(messages);
     const ai = await getAI();
 
     const response = await aiClient.models.generateContent({
@@ -145,30 +167,44 @@ app.post('/api/stream', async (c) => {
       return c.json({ error: 'Message required' }, 400);
     }
 
-    const history = messages.slice(-20).map(m => ({
-      role: m.role === 'model' ? 'model' : 'user',
-      parts: m.image ? [{inlineData:{mimeType:m.image.mimeType||"image/jpeg",data:m.image.data}},{text:String(m.text||"Is photo ke baare me batao").slice(0,10000)}] : [{text:String(m.text||'').slice(0,10000)}]
-    }));
-
-    try{var _q=String(messages[messages.length-1].text||"");if(/news|khabar|aaj|live|score|weather|price|rate|kaun|kya/i.test(_q)){var _r=await fetch("https://news.google.com/rss/search?q="+encodeURIComponent(_q)+"&hl=hi&gl=IN&ceid=IN:hi");var _t=await _r.text();var _m=[..._t.matchAll(/<title>(.*?)<\/title>/g)].slice(2,7).map(x=>x[1].replace(/<!\[CDATA\[|\]\]>/g,""));if(_m.length)history[history.length-1].parts[0].text+="\n[Live Web: "+_m.join(" | ")+"]"}}catch(_e){}
+    const history = buildGeminiHistory(messages);
     const ai = await getAI();
 
-    const stream = await ai.models.generateContentStream({
-      model: 'gemini-3.5-flash-lite',
-      contents: history,
-      config: {
-        systemInstruction: VEDU_SYSTEM_PROMPT + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '')
-      }
-    });
+    const config = {
+      systemInstruction: VEDU_SYSTEM_PROMPT + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '')
+    };
 
     const encoder = new TextEncoder();
-
     const readable = new ReadableStream({
       async start(controller) {
         try {
-          for await (const chunk of stream) {
-            if (chunk.text) {
-              controller.enqueue(encoder.encode(chunk.text));
+          if (body.browseWeb) {
+            const response = await ai.models.generateContent({
+              model: 'gemini-3.5-flash-lite',
+              contents: history,
+              config: { ...config, tools: [{ googleSearch: {} }] }
+            });
+            let output = response.text || 'No response received.';
+            const grounding = getGroundingSources(response);
+            if (grounding.sources.length) {
+              output += '\n\n**Sources**\n' + grounding.sources.map((source) =>
+                '- [' + String(source.title || source.domain || 'Source').replace(/[\\[\\]]/g, '') + '](' + source.uri + ')'
+              ).join('\n');
+            }
+            if (grounding.queries.length) {
+              output += '\n\n**Search suggestions**\n' + grounding.queries.map((query) =>
+                '- [' + query.replace(/[\\[\\]]/g, '') + '](https://www.google.com/search?q=' + encodeURIComponent(query) + ')'
+              ).join('\n');
+            }
+            controller.enqueue(encoder.encode(output));
+          } else {
+            const stream = await ai.models.generateContentStream({
+              model: 'gemini-3.5-flash-lite',
+              contents: history,
+              config
+            });
+            for await (const chunk of stream) {
+              if (chunk.text) controller.enqueue(encoder.encode(chunk.text));
             }
           }
           controller.close();
