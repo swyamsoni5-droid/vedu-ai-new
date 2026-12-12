@@ -51,3 +51,14 @@ Configure secrets in the hosting provider's environment settings, not in GitHub 
 ## Verification limits
 
 Passing the GitHub syntax tests proves only the checks defined by the workflow. It does not prove Firebase Console settings, Firestore production rules, Render environment variables, Google sign-in on a physical Android device, production signing, or Play Store approval.
+
+## Hybrid AI routing
+
+VEDU uses `ai-router.js` to classify the latest user request and select a response strategy:
+
+- General conversation uses the fast chat model.
+- Complex reasoning, study, and demanding coding tasks can use the reasoning model.
+- Current-information requests or an explicit web-search request enable Gemini Google Search grounding and append available source links.
+- Both `/api/chat` and `/api/stream` share the same router and retain model fallback behavior.
+
+The router is a lightweight rule-based first stage, not an autonomous multi-agent system. Its model identifiers and Google Search availability must remain enabled for the deployed Gemini API project. Unit tests cover routing decisions; live provider behavior still requires deployment and end-to-end testing.
