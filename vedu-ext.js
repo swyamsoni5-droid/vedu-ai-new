@@ -148,6 +148,28 @@
       border-radius: 50% !important;
     }
 
+    .vedu-premium-panel{width:min(640px,calc(100vw - 22px))!important;max-height:90dvh!important;overflow:auto!important;padding:20px!important;background:radial-gradient(ellipse at 12% 0%,rgba(153,123,244,.2),transparent 42%),linear-gradient(155deg,#22243a,#151722 76%)!important;border:1px solid rgba(187,167,255,.38)!important;border-radius:26px!important;box-shadow:0 28px 90px #000a,0 0 42px rgba(133,104,224,.18)!important}
+    .vedu-premium-head{position:sticky;top:-20px;z-index:3;padding:5px 0 15px!important;background:linear-gradient(180deg,#22243a 82%,transparent)!important}
+    .vedu-settings-intro{display:flex;align-items:center;gap:13px;padding:15px;margin:2px 0 14px;border-radius:18px;background:linear-gradient(110deg,rgba(144,115,230,.22),rgba(88,123,195,.1));border:1px solid rgba(186,166,255,.25)}
+    .vedu-settings-orb{width:44px;height:44px;display:grid;place-items:center;border-radius:15px;font-size:23px;background:linear-gradient(145deg,#8e72db,#526fae);box-shadow:0 0 23px rgba(153,126,238,.35)}
+    .vedu-settings-intro b,.vedu-settings-intro small{display:block}.vedu-settings-intro b{font-size:15px;color:#f2efff}.vedu-settings-intro small{font-size:12px;color:#aeb2c8;margin-top:4px}
+    .vedu-setting-group{padding:14px 0!important;margin:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important}
+    .vedu-setting-title{font-size:14px!important;font-weight:750!important;color:#ded3ff!important}
+    .vedu-setting-caption{font-size:11.5px;color:#9ea3b8;line-height:1.5;margin:5px 0 10px}
+    .vedu-setting-options{display:flex;flex-wrap:wrap;gap:8px!important;margin-top:10px}
+    .vedu-setting-option{min-height:40px;padding:9px 13px!important;border-radius:13px!important;background:linear-gradient(145deg,#31334b,#1f2131)!important;border:1px solid rgba(173,164,213,.22)!important;color:#e5e5f0!important;font-size:13px!important;font-weight:600;box-shadow:inset 0 1px #ffffff0d;transition:all .18s}
+    .vedu-setting-option[aria-pressed=true]{background:linear-gradient(125deg,rgba(135,104,220,.46),rgba(77,112,177,.3))!important;border-color:#c9b5ff!important;box-shadow:0 0 0 2px #997dee1a,0 0 19px #896ae133!important;color:white!important}
+    .vedu-setting-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;color:#e4e5ef!important;border-bottom:1px solid #ffffff0b;font-size:13px}
+    .vedu-setting-switch span,.vedu-setting-switch b,.vedu-setting-switch small{display:block}.vedu-setting-switch b{font-size:13px}.vedu-setting-switch small{color:#999fb5;font-size:11px;margin-top:3px}
+    .vedu-setting-switch input{appearance:none;width:43px;height:25px;flex:0 0 43px;border-radius:20px;background:#414356;border:1px solid #62647a;position:relative;cursor:pointer}
+    .vedu-setting-switch input:before{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;border-radius:50%;background:#eee;transition:.2s}
+    .vedu-setting-switch input:checked{background:linear-gradient(100deg,#9275df,#6e9de0);border-color:#b5a0f4}.vedu-setting-switch input:checked:before{transform:translateX(18px)}
+    .vedu-memory-save{margin-top:10px!important;background:linear-gradient(110deg,#8064cf,#527fc0)!important}
+    .vedu-reset-group{border:0!important}.vedu-reset-group button{width:100%;background:#9678dc14!important}
+    body.vedu-hide-suggestions .vedu-cards-grid{display:none!important}
+    body.vedu-bubble-classic .msg.user{border-radius:18px 18px 5px 18px!important;background:linear-gradient(135deg,#6e679645,#435b8f33)!important;border:1px solid #aea1e22b!important}
+    body.vedu-light .vedu-settings-intro{background:linear-gradient(110deg,#eee8ff,#eaf2ff)!important}body.vedu-light .vedu-settings-intro b,body.vedu-light .vedu-setting-switch{color:#29263b!important}body.vedu-light .vedu-setting-caption,body.vedu-light .vedu-setting-switch small{color:#6e6a80!important}body.vedu-light .vedu-setting-group{border-color:#e8e3f0!important}
+    @media(max-width:650px){.vedu-premium-panel{width:calc(100vw - 16px)!important;max-height:91dvh!important;padding:16px!important;border-radius:23px 23px 14px 14px!important}.vedu-premium-head{top:-16px!important}.vedu-setting-group{padding:12px 0!important}}
     /* Premium visual refresh: presentation only */
     :root{--v-line:rgba(180,163,255,.22)}
     body{background:radial-gradient(ellipse at 50% -18%,rgba(111,84,190,.16),transparent 48%),#14151c!important;color:#eef0f8}
@@ -466,22 +488,8 @@
     ].join('');
     document.head.appendChild(css);
 
-    function getPrefs(){
-      try{return Object.assign({theme:localStorage.getItem('veduTheme')||'dark',accent:'violet',font:'normal',compact:false,reducedMotion:false},JSON.parse(localStorage.getItem('veduPremiumPrefs')||'{}'))}
-      catch(e){return {theme:localStorage.getItem('veduTheme')||'dark',accent:'violet',font:'normal',compact:false,reducedMotion:false}}
-    }
-    function applyPrefs(){
-      const p=getPrefs();
-      const systemLight=p.theme==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches;
-      document.body.classList.toggle('vedu-light',p.theme==='light'||systemLight);
-      document.body.classList.toggle('vedu-compact',!!p.compact);
-      document.body.classList.toggle('vedu-reduce-motion',!!p.reducedMotion);
-      document.documentElement.style.setProperty('--vedu-font-scale',p.font==='large'?'1.12':'1');
-      const accents={violet:['#a78bfa','rgba(167,139,250,.16)'],blue:['#8ab4f8','rgba(138,180,248,.16)'],mint:['#79d8bd','rgba(121,216,189,.15)']};
-      const a=accents[p.accent]||accents.violet;
-      document.documentElement.style.setProperty('--vedu-accent',a[0]);
-      document.documentElement.style.setProperty('--vedu-accent-soft',a[1]);
-    }
+    function getPrefs(){try{return Object.assign({theme:localStorage.getItem('veduTheme')||'dark',accent:'violet',font:'normal',compact:false,reducedMotion:false,bubble:'soft',showSuggestions:true},JSON.parse(localStorage.getItem('veduPremiumPrefs')||'{}'))}catch(e){return {theme:'dark',accent:'violet',font:'normal',compact:false,reducedMotion:false,bubble:'soft',showSuggestions:true}}}
+    function applyPrefs(){const p=getPrefs();const systemLight=p.theme==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches;document.body.classList.toggle('vedu-light',p.theme==='light'||systemLight);document.body.classList.toggle('vedu-compact',!!p.compact);document.body.classList.toggle('vedu-reduce-motion',!!p.reducedMotion);document.body.classList.toggle('vedu-hide-suggestions',p.showSuggestions===false);document.body.classList.toggle('vedu-bubble-classic',p.bubble==='classic');const scales={small:'.92',normal:'1',large:'1.12'};document.documentElement.style.setProperty('--vedu-font-scale',scales[p.font]||'1');const accents={violet:['#a78bfa','rgba(167,139,250,.16)'],blue:['#8ab4f8','rgba(138,180,248,.16)'],mint:['#79d8bd','rgba(121,216,189,.15)'],rose:['#f0a6c5','rgba(240,166,197,.15)'],amber:['#e9c27d','rgba(233,194,125,.15)']};const v=accents[p.accent]||accents.violet;document.documentElement.style.setProperty('--vedu-accent',v[0]);document.documentElement.style.setProperty('--vedu-accent-soft',v[1])}
     function savePrefs(p){localStorage.setItem('veduPremiumPrefs',JSON.stringify(p));if(p.theme==='dark'||p.theme==='light')localStorage.setItem('veduTheme',p.theme);else localStorage.removeItem('veduTheme');applyPrefs();renderSettings()}
     function addModal(){
       if(document.getElementById('vedu-premium-modal'))return;
@@ -493,22 +501,18 @@
     }
     function renderSettings(){
       const p=getPrefs(),host=document.getElementById('vedu-premium-content');if(!host)return;
-      host.innerHTML=
-        '<div class="vedu-setting-group"><div class="vedu-setting-title">Appearance</div><div class="vedu-setting-options">'+
-        ['dark','light','system'].map(v=>'<button type="button" class="vedu-setting-option" data-pref="theme" data-value="'+v+'" aria-pressed="'+(p.theme===v)+'">'+({dark:'Dark',light:'Light',system:'System'}[v])+'</button>').join('')+
-        '</div></div>'+
-        '<div class="vedu-setting-group"><div class="vedu-setting-title">Accent colour</div><div class="vedu-setting-options">'+
-        ['violet','blue','mint'].map(v=>'<button type="button" class="vedu-setting-option" data-pref="accent" data-value="'+v+'" aria-pressed="'+(p.accent===v)+'">'+({violet:'Violet',blue:'Blue',mint:'Mint'}[v])+'</button>').join('')+
-        '</div></div>'+
-        '<div class="vedu-setting-group"><div class="vedu-setting-title">Text size</div><div class="vedu-setting-options"><button type="button" class="vedu-setting-option" data-pref="font" data-value="normal" aria-pressed="'+(p.font==='normal')+'">Default</button><button type="button" class="vedu-setting-option" data-pref="font" data-value="large" aria-pressed="'+(p.font==='large')+'">Larger text</button></div></div>'+
-        '<div class="vedu-setting-group"><div class="vedu-setting-title">Chat layout</div><label class="vedu-setting-switch"><span>Compact chat spacing</span><input type="checkbox" data-toggle="compact" '+(p.compact?'checked':'')+'></label><label class="vedu-setting-switch"><span>Reduce animations</span><input type="checkbox" data-toggle="reducedMotion" '+(p.reducedMotion?'checked':'')+'></label></div>'+
-        '<div class="vedu-setting-group"><div class="vedu-setting-title">VEDU Memory</div><p style="font-size:12px;color:#a8aabd;line-height:1.5">Save preferences or facts VEDU should remember. Avoid passwords and sensitive secrets.</p><textarea id="vedu-memory-editor" maxlength="5000" rows="4" style="width:100%;box-sizing:border-box;background:#151725;color:#f2f3f8;border:1px solid #45465a;border-radius:11px;padding:10px;font:13px/1.5 inherit;resize:vertical"></textarea><button type="button" class="vedu-setting-option" id="vedu-memory-save" style="margin-top:8px">Save memory</button></div>'+
-        '<div class="vedu-setting-group"><button type="button" class="vedu-setting-option" data-reset="1">Reset appearance settings</button></div>';
-      const memoryEditor=host.querySelector('#vedu-memory-editor');
-      if(memoryEditor)memoryEditor.value=localStorage.getItem('veduMemory')||'';
-      const memorySave=host.querySelector('#vedu-memory-save');
-      if(memorySave)memorySave.addEventListener('click',async()=>{const value=memoryEditor?memoryEditor.value:'';if(window.veduCloudSaveMemory)await window.veduCloudSaveMemory(value);else{localStorage.setItem('veduMemory',value);localStorage.setItem('veduMemoryUpdatedAt',String(Date.now()))}memorySave.textContent='Saved ✓';setTimeout(()=>memorySave.textContent='Save memory',1400)});
-      host.querySelectorAll('[data-pref]').forEach(b=>b.addEventListener('click',()=>{const q=getPrefs();q[b.dataset.pref]=b.dataset.value;savePrefs(q)}));
+      const choices=(key,values,current)=>values.map(v=>'<button type="button" class="vedu-setting-option" data-pref="'+key+'" data-value="'+v[0]+'" aria-pressed="'+(current===v[0])+'">'+v[1]+'</button>').join('');
+      host.innerHTML='<div class="vedu-settings-intro"><span class="vedu-settings-orb">✦</span><div><b>Make VEDU yours</b><small>Personalize your workspace and chat experience.</small></div></div>'+
+      '<div class="vedu-setting-group"><div class="vedu-setting-title">✧ Appearance</div><div class="vedu-setting-caption">Choose your display mode</div><div class="vedu-setting-options">'+choices('theme',[['dark','Dark'],['light','Light'],['system','System']],p.theme)+'</div></div>'+
+      '<div class="vedu-setting-group"><div class="vedu-setting-title">◈ Accent palette</div><div class="vedu-setting-caption">Five colour themes for the app</div><div class="vedu-setting-options">'+choices('accent',[['violet','Violet'],['blue','Ocean'],['mint','Mint'],['rose','Rose'],['amber','Amber']],p.accent)+'</div></div>'+
+      '<div class="vedu-setting-group"><div class="vedu-setting-title">Aa Typography</div><div class="vedu-setting-caption">Adjust message readability</div><div class="vedu-setting-options">'+choices('font',[['small','Compact'],['normal','Default'],['large','Larger']],p.font)+'</div></div>'+
+      '<div class="vedu-setting-group"><div class="vedu-setting-title">▤ Chat experience</div><label class="vedu-setting-switch"><span><b>Compact chat spacing</b><small>Fit more messages on screen</small></span><input type="checkbox" data-toggle="compact" '+(p.compact?'checked':'')+'></label><label class="vedu-setting-switch"><span><b>Home suggestions</b><small>Show quick-start prompt cards</small></span><input type="checkbox" data-toggle="showSuggestions" '+(p.showSuggestions!==false?'checked':'')+'></label><div class="vedu-setting-caption" style="margin-top:12px">Message bubble style</div><div class="vedu-setting-options">'+choices('bubble',[['soft','Soft'],['classic','Classic']],p.bubble||'soft')+'</div></div>'+
+      '<div class="vedu-setting-group"><div class="vedu-setting-title">◌ Accessibility</div><label class="vedu-setting-switch"><span><b>Reduce animations</b><small>Use fewer motion effects</small></span><input type="checkbox" data-toggle="reducedMotion" '+(p.reducedMotion?'checked':'')+'></label></div>'+
+      '<div class="vedu-setting-group"><div class="vedu-setting-title">✦ VEDU Memory</div><div class="vedu-setting-caption">Save facts VEDU should remember. Never save passwords or sensitive secrets.</div><textarea id="vedu-memory-editor" maxlength="5000" rows="4" placeholder="What should VEDU remember?" style="width:100%;box-sizing:border-box;background:#151725;color:#f2f3f8;border:1px solid #45465a;border-radius:14px;padding:13px;font:14px/1.5 inherit;resize:vertical"></textarea><button type="button" class="vedu-setting-option vedu-memory-save" id="vedu-memory-save">Save memory</button></div>'+
+      '<div class="vedu-setting-group vedu-reset-group"><button type="button" class="vedu-setting-option" data-reset="1">↺ Reset appearance preferences</button></div>';
+      const editor=host.querySelector('#vedu-memory-editor');if(editor)editor.value=localStorage.getItem('veduMemory')||'';
+      const save=host.querySelector('#vedu-memory-save');if(save)save.addEventListener('click',async()=>{const value=editor?editor.value:'';if(window.veduCloudSaveMemory)await window.veduCloudSaveMemory(value);else{localStorage.setItem('veduMemory',value);localStorage.setItem('veduMemoryUpdatedAt',String(Date.now()))}save.textContent='Saved ✓';setTimeout(()=>save.textContent='Save memory',1400)});
+      host.querySelectorAll('[data-pref]').forEach(btn=>btn.addEventListener('click',()=>{const q=getPrefs();q[btn.dataset.pref]=btn.dataset.value;savePrefs(q)}));
       host.querySelectorAll('[data-toggle]').forEach(el=>el.addEventListener('change',()=>{const q=getPrefs();q[el.dataset.toggle]=el.checked;savePrefs(q)}));
       const reset=host.querySelector('[data-reset]');if(reset)reset.addEventListener('click',()=>{localStorage.removeItem('veduPremiumPrefs');localStorage.removeItem('veduTheme');applyPrefs();renderSettings()});
     }
