@@ -337,6 +337,115 @@
     }
   }
 
+
+  /* VEDU_PREMIUM_PHASE6: responsive polish, real settings panel and account dashboard */
+  (function premiumPhase6(){
+    const css = document.createElement('style');
+    css.id = 'vedu-premium-phase6-style';
+    css.textContent = [
+      ":root{--vedu-accent:#a78bfa;--vedu-accent-soft:rgba(167,139,250,.16);--vedu-font-scale:1}",
+      "body{font-size:calc(16px * var(--vedu-font-scale))}",
+      ".msg.bot{line-height:1.78!important;letter-spacing:.005em}",
+      ".vedu-md h1,.vedu-md h2,.vedu-md h3{line-height:1.3;letter-spacing:-.02em}",
+      ".vedu-md h1{font-size:1.5em}.vedu-md h2{font-size:1.28em}.vedu-md h3{font-size:1.1em}",
+      ".vedu-md table{width:100%;border-collapse:collapse;display:block;overflow-x:auto;margin:12px 0;border:1px solid #414154;border-radius:10px}",
+      ".vedu-md th,.vedu-md td{padding:9px 11px;border-bottom:1px solid #414154;text-align:left;white-space:normal;min-width:90px}",
+      ".vedu-md th{background:var(--vedu-accent-soft);color:#e9ddff}.vedu-md tr:last-child td{border-bottom:0}",
+      ".top{gap:12px}.vedu-top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}",
+      ".vedu-top-settings{width:38px;height:38px;border-radius:12px;border:1px solid rgba(167,139,250,.25);background:rgba(167,139,250,.09);color:#e9ddff;font-size:18px;cursor:pointer}",
+      ".vedu-top-settings:active{transform:scale(.95)}",
+      ".vedu-premium-modal{position:fixed;inset:0;z-index:101100;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(5,7,14,.72);backdrop-filter:blur(10px)}",
+      ".vedu-premium-modal.open{display:flex}",
+      ".vedu-premium-panel{width:min(520px,100%);max-height:min(82dvh,760px);overflow:auto;background:linear-gradient(155deg,#202235,#171923 72%);border:1px solid rgba(167,139,250,.32);border-radius:22px;padding:18px;color:#f2f3f8;box-shadow:0 24px 70px #0009}",
+      ".vedu-premium-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.vedu-premium-head h2{font-size:19px;margin:0}",
+      ".vedu-premium-close{width:34px;height:34px;border:1px solid #48485b;border-radius:50%;background:#292b3b;color:#eee;font-size:20px;cursor:pointer}",
+      ".vedu-setting-group{padding:13px 0;border-top:1px solid rgba(255,255,255,.08)}.vedu-setting-title{font-size:13px;font-weight:700;color:#d8c9ff;margin-bottom:9px}",
+      ".vedu-setting-options{display:flex;flex-wrap:wrap;gap:8px}.vedu-setting-option{min-height:38px;padding:8px 12px;border-radius:11px;border:1px solid #45465a;background:#252738;color:#e8e9f1;font-size:13px;cursor:pointer}",
+      ".vedu-setting-option[aria-pressed=true]{border-color:#b69bff;background:rgba(139,92,246,.22);color:#fff}",
+      ".vedu-setting-switch{display:flex;align-items:center;justify-content:space-between;gap:14px;color:#e7e8ef;font-size:13px;padding:8px 0}.vedu-setting-switch input{width:19px;height:19px;accent-color:#9b7bea}",
+      ".vedu-premium-foot{font-size:11px;color:#85899b;line-height:1.5;margin-top:12px}",
+      ".vedu-account-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}.vedu-account-stat{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:9px 6px;text-align:center}.vedu-account-stat b{display:block;font-size:17px;color:#e6d8ff}.vedu-account-stat span{font-size:10px;color:#a8aabd}",
+      "body.vedu-compact .messages{padding-top:12px}body.vedu-compact .msg{margin-top:4px;margin-bottom:4px;padding-top:8px;padding-bottom:8px}",
+      "body.vedu-reduce-motion *,body.vedu-reduce-motion *:before,body.vedu-reduce-motion *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}",
+      "body.vedu-light .vedu-premium-panel{background:#fff;color:#20212a;border-color:#ddd}body.vedu-light .vedu-setting-option{background:#f4f3f8;color:#222;border-color:#ddd}body.vedu-light .vedu-setting-switch{color:#222}body.vedu-light .vedu-premium-close{background:#f1f1f5;color:#222;border-color:#ddd}",
+      "@media(max-width:650px){.vedu-premium-modal{padding:10px;align-items:flex-end}.vedu-premium-panel{max-height:88dvh;border-radius:20px 20px 14px 14px;padding:16px}.vedu-top-settings{width:36px;height:36px}.msg.bot{font-size:calc(15.5px * var(--vedu-font-scale))}}"
+    ].join('');
+    document.head.appendChild(css);
+
+    function getPrefs(){
+      try{return Object.assign({theme:localStorage.getItem('veduTheme')||'dark',accent:'violet',font:'normal',compact:false,reducedMotion:false},JSON.parse(localStorage.getItem('veduPremiumPrefs')||'{}'))}
+      catch(e){return {theme:localStorage.getItem('veduTheme')||'dark',accent:'violet',font:'normal',compact:false,reducedMotion:false}}
+    }
+    function applyPrefs(){
+      const p=getPrefs();
+      document.body.classList.toggle('vedu-light',p.theme==='light');
+      document.body.classList.toggle('vedu-compact',!!p.compact);
+      document.body.classList.toggle('vedu-reduce-motion',!!p.reducedMotion);
+      document.documentElement.style.setProperty('--vedu-font-scale',p.font==='large'?'1.12':'1');
+      const accents={violet:['#a78bfa','rgba(167,139,250,.16)'],blue:['#8ab4f8','rgba(138,180,248,.16)'],mint:['#79d8bd','rgba(121,216,189,.15)']};
+      const a=accents[p.accent]||accents.violet;
+      document.documentElement.style.setProperty('--vedu-accent',a[0]);
+      document.documentElement.style.setProperty('--vedu-accent-soft',a[1]);
+    }
+    function savePrefs(p){localStorage.setItem('veduPremiumPrefs',JSON.stringify(p));if(p.theme==='dark'||p.theme==='light')localStorage.setItem('veduTheme',p.theme);else localStorage.removeItem('veduTheme');applyPrefs();renderSettings()}
+    function addModal(){
+      if(document.getElementById('vedu-premium-modal'))return;
+      const m=document.createElement('div');m.id='vedu-premium-modal';m.className='vedu-premium-modal';
+      m.innerHTML='<section class="vedu-premium-panel" role="dialog" aria-modal="true" aria-labelledby="vedu-premium-title"><div class="vedu-premium-head"><h2 id="vedu-premium-title">VEDU Settings</h2><button class="vedu-premium-close" type="button" aria-label="Close">×</button></div><div id="vedu-premium-content"></div><div class="vedu-premium-foot">Preferences are saved on this browser. Chat history and projects are still stored locally and are not cloud-synced.</div></section>';
+      m.addEventListener('click',e=>{if(e.target===m||e.target.closest('.vedu-premium-close'))m.classList.remove('open')});
+      document.addEventListener('keydown',e=>{if(e.key==='Escape')m.classList.remove('open')});
+      document.body.appendChild(m);
+    }
+    function renderSettings(){
+      const p=getPrefs(),host=document.getElementById('vedu-premium-content');if(!host)return;
+      host.innerHTML=
+        '<div class="vedu-setting-group"><div class="vedu-setting-title">Appearance</div><div class="vedu-setting-options">'+
+        ['dark','light','system'].map(v=>'<button type="button" class="vedu-setting-option" data-pref="theme" data-value="'+v+'" aria-pressed="'+(p.theme===v)+'">'+({dark:'Dark',light:'Light',system:'System'}[v])+'</button>').join('')+
+        '</div></div>'+
+        '<div class="vedu-setting-group"><div class="vedu-setting-title">Accent colour</div><div class="vedu-setting-options">'+
+        ['violet','blue','mint'].map(v=>'<button type="button" class="vedu-setting-option" data-pref="accent" data-value="'+v+'" aria-pressed="'+(p.accent===v)+'">'+({violet:'Violet',blue:'Blue',mint:'Mint'}[v])+'</button>').join('')+
+        '</div></div>'+
+        '<div class="vedu-setting-group"><div class="vedu-setting-title">Text size</div><div class="vedu-setting-options"><button type="button" class="vedu-setting-option" data-pref="font" data-value="normal" aria-pressed="'+(p.font==='normal')+'">Default</button><button type="button" class="vedu-setting-option" data-pref="font" data-value="large" aria-pressed="'+(p.font==='large')+'">Larger text</button></div></div>'+
+        '<div class="vedu-setting-group"><div class="vedu-setting-title">Chat layout</div><label class="vedu-setting-switch"><span>Compact chat spacing</span><input type="checkbox" data-toggle="compact" '+(p.compact?'checked':'')+'></label><label class="vedu-setting-switch"><span>Reduce animations</span><input type="checkbox" data-toggle="reducedMotion" '+(p.reducedMotion?'checked':'')+'></label></div>'+
+        '<div class="vedu-setting-group"><button type="button" class="vedu-setting-option" data-reset="1">Reset appearance settings</button></div>';
+      host.querySelectorAll('[data-pref]').forEach(b=>b.addEventListener('click',()=>{const q=getPrefs();q[b.dataset.pref]=b.dataset.value;savePrefs(q)}));
+      host.querySelectorAll('[data-toggle]').forEach(el=>el.addEventListener('change',()=>{const q=getPrefs();q[el.dataset.toggle]=el.checked;savePrefs(q)}));
+      const reset=host.querySelector('[data-reset]');if(reset)reset.addEventListener('click',()=>{localStorage.removeItem('veduPremiumPrefs');localStorage.removeItem('veduTheme');applyPrefs();renderSettings()});
+    }
+    function openSettings(){addModal();renderSettings();document.getElementById('vedu-premium-modal').classList.add('open')}
+    window.veduOpenPremiumSettings=openSettings;
+    applyPrefs();
+
+    const top=document.querySelector('.top');
+    if(top&&!document.getElementById('vedu-top-actions')){
+      const actions=document.createElement('div');actions.className='vedu-top-actions';actions.id='vedu-top-actions';
+      const b=document.createElement('button');b.className='vedu-top-settings';b.type='button';b.title='Settings';b.setAttribute('aria-label','Open settings');b.textContent='⚙';b.addEventListener('click',openSettings);
+      actions.appendChild(b);top.appendChild(actions);
+    }
+    const originalSidebarAction=window.veduSidebarAction;
+    if(typeof originalSidebarAction==='function'){
+      window.veduSidebarAction=function(which){
+        if(which==='customize'){if(typeof window.closeSidebar==='function')window.closeSidebar();openSettings();return}
+        return originalSidebarAction.apply(this,arguments)
+      };
+    }
+
+    document.addEventListener('click',function(e){
+      if(e.target.closest('.vedu-side-account')){
+        setTimeout(function(){
+          const pop=document.getElementById('vedu-s-popup');if(!pop||pop.querySelector('.vedu-account-stats'))return;
+          let chatCount=0,projectCount=0;
+          try{chatCount=JSON.parse(localStorage.getItem('veduChats')||'[]').length}catch(_){}
+          try{projectCount=JSON.parse(localStorage.getItem('veduProjects')||'[]').length}catch(_){}
+          const stats=document.createElement('div');stats.className='vedu-account-stats';
+          stats.innerHTML='<div class="vedu-account-stat"><b>'+chatCount+'</b><span>Chats</span></div><div class="vedu-account-stat"><b>'+projectCount+'</b><span>Projects</span></div><div class="vedu-account-stat"><b>Local</b><span>Storage</span></div>';
+          pop.appendChild(stats);
+          const settings=document.createElement('button');settings.type='button';settings.textContent='⚙ Settings';settings.addEventListener('click',function(){pop.remove();openSettings()});pop.insertBefore(settings,pop.lastElementChild);
+        },0);
+      }
+    },true);
+  })();
+
   setInterval(updateUI, 300);
   updateUI();
 })();
