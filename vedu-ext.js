@@ -281,15 +281,12 @@
       return;
     }
 
-    const sTarget = e.target.closest('button, div, span, a');
-    if (sTarget && (sTarget.textContent || '').trim() === 'S') {
-      const r = sTarget.getBoundingClientRect();
-      if (r.width > 18 && r.width < 75 && r.top > window.innerHeight - 140) {
-        e.preventDefault();
-        e.stopPropagation();
-        openProfilePopup();
-        return;
-      }
+    const sButton = e.target.closest('.vedu-side-account');
+    if (sButton) {
+      e.preventDefault();
+      e.stopPropagation();
+      openProfilePopup();
+      return;
     }
 
   }, true);
