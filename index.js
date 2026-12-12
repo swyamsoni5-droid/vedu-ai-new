@@ -182,11 +182,16 @@ app.post('/api/stream', async (c) => {
           const shouldBrowseWeb = !!body.browseWeb || /\b(latest|latest news|today|current|live|breaking|weather|forecast|score|price|rate|market|result|2026)\b|aaj|abhi|taaza|taaza khabar|khabar|mausam|bhav|daam|rate|nateeja/i.test(latestQuestion);
           if (shouldBrowseWeb) {
             const response = await ai.models.generateContent({
-              model: 'gemini-3.5-flash-lite',
+              model: 'gemini-3.8-flash',
               contents: history,
               config: { ...config, tools: [{ googleSearch: {} }] }
             });
-            let output = response.text || 'No response received.';
+            let output = response.text || '';
+            if (!output.trim()) {
+              const candidate = response.candidates && response.candidates[0];
+              const finishReason = candidate && candidate.finishReason ? String(candidate.finishReason) : 'unknown';
+              output = 'Live search se is baar jawab nahi mila (finish reason: ' + finishReason + '). Kripya dobara try karein.';
+            }
             const grounding = getGroundingSources(response);
             if (grounding.sources.length) {
               output += '\n\n**Sources**\n' + grounding.sources.map((source) =>
