@@ -17,13 +17,13 @@ The repository already contains substantial chat, settings, authentication, Fire
 - **Evidence:** `index.js`, `/api/chat` tries a preferred model and a fallback; `/api/stream` selects one model and errors the stream if generation fails.
 - **Impact:** The main streaming chat can fail even when the alternate model could answer. This is especially relevant because the UI primarily uses `/api/stream`.
 - **Recommendation:** Add a controlled fallback in the stream path, preserving the current response format and avoiding duplicate partial output. Verify model IDs against the provider's currently supported model list before changing them.
-- **Status:** Needs fix; not changed in this audit.
+- **Status:** Partially resolved: standard streaming now retries the alternate configured chat model if the primary stream fails before output. It deliberately does not switch after partial output, to avoid duplicated/corrupted replies. Provider model availability and live behavior still require deployment testing.
 
 ### High — H2. Dependency and test automation are not configured
 - **Evidence:** `package.json` has `"test": "echo \"Error: no test specified\" && exit 1"`; no conventional CI workflow was found at the checked paths `.github/workflows/deploy.yml` or `.github/workflows/ci.yml`.
 - **Impact:** There is no reliable automated check to catch syntax, regression, or build failures before deployment.
 - **Recommendation:** Add a real syntax/smoke test for server and client scripts, a clean install check, and a GitHub Actions workflow. Run `npm audit` and review actionable dependency advisories before release.
-- **Status:** Needs implementation.
+- **Status:** Partially resolved: added Node syntax tests for the backend and frontend extension plus a GitHub Actions workflow. Full endpoint/integration tests and dependency vulnerability review remain open.
 
 ### High — H3. Firebase Web API key has a source-code fallback
 - **Evidence:** `index.js` defines `FIREBASE_WEB_API_KEY` using an environment variable with a literal fallback.
