@@ -6,6 +6,58 @@ const { readFile } = require('node:fs/promises');
 
 const app = new Hono();
 
+// Security headers, authenticated API access, payload limits and per-user rate limiting.
+const apiRateWindows = new Map();
+app.use('*', async (c, next) => {
+  await next();
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.header('X-Frame-Options', 'DENY');
+  c.header('Permissions-Policy', 'camera=(self), microphone=(self)');
+});
+app.use('/api/*', async (c, next) => {
+  if (c.req.path === '/api/health') return next();
+
+  const contentLength = Number(c.req.header('content-length') || 0);
+  if (contentLength > 12 * 1024 * 1024) {
+    return c.json({ error: 'Request too large. Maximum request size is 12 MB.' }, 413);
+  }
+
+  const authHeader = c.req.header('Authorization') || '';
+  const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+  if (!idToken) return c.json({ error: 'Unauthorized: Login required' }, 401);
+
+  try {
+    const verify = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + process.env.FIREBASE_WEB_API_KEY, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken })
+    });
+    if (!verify.ok) return c.json({ error: 'Invalid or expired session' }, 401);
+    const data = await verify.json();
+    if (!data.users || !data.users.length) return c.json({ error: 'User not found' }, 401);
+
+    const user = data.users[0];
+    c.set('user', user);
+    const now = Date.now();
+    const key = String(user.localId || user.email || 'authenticated-user');
+    let windowState = apiRateWindows.get(key);
+    if (!windowState || now - windowState.startedAt >= 60_000) {
+      windowState = { startedAt: now, count: 0 };
+      apiRateWindows.set(key, windowState);
+    }
+    windowState.count += 1;
+    if (windowState.count > 60) {
+      c.header('Retry-After', '60');
+      return c.json({ error: 'Request limit reached. Please wait one minute and try again.' }, 429);
+    }
+    await next();
+  } catch (error) {
+    console.error('Auth verification error:', error.message);
+    return c.json({ error: 'Auth verification failed' }, 401);
+  }
+});
+
 let aiClient;
 
 const VEDU_SYSTEM_PROMPT =
@@ -235,26 +287,6 @@ app.post('/api/stream', async (c) => {
   }
 });
 
-app.use('/api/*', async (c, next) => {
-  if (c.req.path === '/api/health') return next();
-  const authHeader = c.req.header('Authorization') || '';
-  const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-  if (!idToken) return c.json({ error: 'Unauthorized: Login required' }, 401);
-  try {
-    const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyD7lRXYTxg1kax1SA23qtSgD2B8YySOQOs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken })
-    });
-    if (!r.ok) return c.json({ error: 'Invalid or expired session' }, 401);
-    const data = await r.json();
-    if (!data.users || !data.users.length) return c.json({ error: 'User not found' }, 401);
-    c.set('user', data.users[0]);
-    await next();
-  } catch (e) {
-    return c.json({ error: 'Auth verification failed' }, 401);
-  }
-});
 
 app.get('/vedu-ext.js', async (c) => {
   c.header('Content-Type', 'application/javascript; charset=utf-8');
