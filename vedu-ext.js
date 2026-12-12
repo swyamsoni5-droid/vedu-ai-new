@@ -247,6 +247,8 @@
     };
   }
 
+  window.veduOpenProfilePopup = openProfilePopup;
+
   document.addEventListener('click', function (e) {
     const sPop = document.getElementById('vedu-s-popup');
     if (sPop && !e.target.closest('#vedu-s-popup') && (e.target.textContent || '').trim() !== 'S') {
@@ -290,19 +292,6 @@
       }
     }
 
-    const inputBox = e.target.closest('.inputbox, .bottom');
-    if (inputBox) {
-      const clickedBtn = e.target.closest('button, [role="button"], svg');
-      if (clickedBtn && clickedBtn.id !== 'send' && !clickedBtn.closest('#send')) {
-        const label = ((clickedBtn.textContent || '') + ' ' + (clickedBtn.id || '') + ' ' + (clickedBtn.className || '') + ' ' + (clickedBtn.getAttribute('aria-label') || '')).trim();
-        const r = clickedBtn.getBoundingClientRect();
-        if (/mic|voice/i.test(label) || (r.left > window.innerWidth * 0.65 && label !== '+')) {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleVoiceInput(clickedBtn.closest('button') || clickedBtn);
-        }
-      }
-    }
   }, true);
 
   function updateUI() {
