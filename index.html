@@ -27,11 +27,12 @@ body{margin:0;background:#16171d;color:#eceef2;font-family:Arial,sans-serif;over
 #input{flex:1 1 auto;min-width:0;background:transparent;border:0;outline:0;color:#e3e3e3;font-size:16px;line-height:24px;padding:8px 4px;height:40px;max-height:140px;resize:none;overflow-y:auto;font-family:inherit}
 #input::placeholder{color:#9aa0a6}
 .note{text-align:center;color:#8e918f;font-size:11px;margin-top:6px}
-.thinking-toggle{height:36px;min-width:88px;padding:0 11px;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;border:1px solid rgba(174,164,204,.28);border-radius:18px;background:rgba(125,117,150,.09);color:#b8b5c8;font-size:12px;font-weight:650;cursor:pointer;transition:all .2s}
-.thinking-toggle .think-spark{font-size:15px;line-height:1}
-.thinking-toggle.active{color:#f0e8ff;border-color:#b79aff;background:linear-gradient(110deg,rgba(145,108,220,.28),rgba(91,142,220,.2));box-shadow:0 0 0 2px rgba(168,137,255,.12),0 0 18px rgba(158,126,255,.35);animation:thinkingPulse 1.8s ease-in-out infinite}
-@keyframes thinkingPulse{0%,100%{box-shadow:0 0 0 2px rgba(168,137,255,.1),0 0 10px rgba(158,126,255,.2)}50%{box-shadow:0 0 0 3px rgba(168,137,255,.2),0 0 22px rgba(158,126,255,.5)}}
-@media(max-width:420px){.thinking-toggle{min-width:38px;width:38px;padding:0}.thinking-toggle .think-word{display:none}}
+.thinking-toggle{height:38px;min-width:78px;width:auto;padding:0 12px;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;flex-shrink:0;visibility:visible;opacity:1;border:1px solid rgba(130,160,220,.3);border-radius:20px;background:rgba(125,145,180,.09);color:#aeb7c8;font-size:12px;font-weight:650;cursor:pointer;transition:color .2s,border-color .2s,background .2s,box-shadow .2s;position:relative;z-index:2}
+.thinking-toggle .think-spark{font-size:16px;line-height:1;color:inherit}
+.thinking-toggle .think-word{display:inline!important;white-space:nowrap}
+.thinking-toggle.active{color:#dceaff;border-color:#6ea4ff;background:linear-gradient(110deg,rgba(66,133,244,.24),rgba(91,142,220,.18));box-shadow:0 0 0 2px rgba(80,145,255,.13),0 0 16px rgba(66,133,244,.32);animation:thinkingPulse 1.8s ease-in-out infinite}
+@keyframes thinkingPulse{0%,100%{box-shadow:0 0 0 2px rgba(80,145,255,.1),0 0 9px rgba(66,133,244,.2)}50%{box-shadow:0 0 0 3px rgba(80,145,255,.2),0 0 20px rgba(66,133,244,.48)}}
+@media(max-width:420px){.thinking-toggle{min-width:78px;width:auto;padding:0 10px}.thinking-toggle .think-word{display:inline!important}}
 @media(prefers-reduced-motion:reduce){.thinking-toggle.active{animation:none}}
 
 
