@@ -93,18 +93,20 @@ function getGeminiKeyOrder() {
   return apiKeys.slice(start).concat(apiKeys.slice(0, start));
 }
 async function getAI(key) {
-  if (!aiClients.has(key)) {
+  const selectedKey = key || getGeminiKeyOrder()[0];
+  if (!aiClients.has(selectedKey)) {
     const { GoogleGenAI } = await import('@google/genai');
-    aiClients.set(key, new GoogleGenAI({ apiKey: key, httpOptions: { apiVersion: 'v1beta' } }));
+    aiClients.set(selectedKey, new GoogleGenAI({ apiKey: selectedKey, httpOptions: { apiVersion: 'v1beta' } }));
   }
-  return aiClients.get(key);
+  return aiClients.get(selectedKey);
 }
 async function generateContentWithRotation(model, contents, config) {
   let lastError;
   const ordered = getGeminiKeyOrder();
   const now = Date.now();
   const available = ordered.filter((key) => (keyCooldowns.get(key) || 0) <= now);
-  for (const key of (available.length ? available : ordered)) {
+  if (!available.length) throw new Error('All Gemini API keys are cooling down after quota or rate-limit errors. Please retry later.');
+  for (const key of available) {
     try {
       const ai = await getAI(key);
       return await ai.models.generateContent({ model, contents, config });
@@ -122,7 +124,8 @@ async function* generateContentStreamWithRotation(model, contents, config) {
   const ordered = getGeminiKeyOrder();
   const now = Date.now();
   const available = ordered.filter((key) => (keyCooldowns.get(key) || 0) <= now);
-  for (const key of (available.length ? available : ordered)) {
+  if (!available.length) throw new Error('All Gemini API keys are cooling down after quota or rate-limit errors. Please retry later.');
+  for (const key of available) {
     let emitted = false;
     try {
       const ai = await getAI(key);
@@ -197,11 +200,7 @@ async function generateWithOpenRouter(history, systemInstruction) {
 
 app.post('/api/live-token', async (c) => {
   try {
-    const { GoogleGenAI } = await import('@google/genai');
-    const liveAI = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-      httpOptions: { apiVersion: 'v1beta' }
-    });
+    const liveAI = await getAI();
 
     const token = await liveAI.authTokens.create({
       config: {
