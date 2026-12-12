@@ -639,8 +639,7 @@ async function requestReply(){
    }
   }
   if(!completed)throw new Error('Could not complete the response');
-  loading.classList.remove('typing');
-  loading.textContent=reply;
+  renderBotMarkdown(loading,reply);
   history.push({role:'model',text:reply});
   saveCurrentChat();
   responseActions(loading,reply);
@@ -663,7 +662,7 @@ async function requestReply(){
     const recovered=String(data.reply||'').trim();
     if(!recovered)throw new Error('Empty fallback response');
     reply=recovered;
-    loading.textContent=reply;
+    renderBotMarkdown(loading,reply);
     history.push({role:'model',text:reply});
     saveCurrentChat();
     responseActions(loading,reply);
