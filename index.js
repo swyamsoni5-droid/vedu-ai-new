@@ -178,7 +178,9 @@ app.post('/api/stream', async (c) => {
     const readable = new ReadableStream({
       async start(controller) {
         try {
-          if (body.browseWeb) {
+          const latestQuestion = String(messages[messages.length - 1].text || '');
+          const shouldBrowseWeb = !!body.browseWeb || /\b(latest|latest news|today|current|live|breaking|weather|forecast|score|price|rate|market|result|2026)\b|aaj|abhi|taaza|taaza khabar|khabar|mausam|bhav|daam|rate|nateeja/i.test(latestQuestion);
+          if (shouldBrowseWeb) {
             const response = await ai.models.generateContent({
               model: 'gemini-3.5-flash-lite',
               contents: history,
