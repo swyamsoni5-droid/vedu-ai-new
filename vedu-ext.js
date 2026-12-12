@@ -1,10 +1,10 @@
 (function () {
-  if (window.__VEDU_EXT_V6__) return;
-  window.__VEDU_EXT_V6__ = true;
+  if (window.__VEDU_EXT_V7__) return;
+  window.__VEDU_EXT_V7__ = true;
 
   const style = document.createElement('style');
   style.textContent = `
-    /* 1. Fix transparent dropdown overlapping Regenerate & message buttons */
+    /* 1. Dropdown menu overlap fix */
     [role="menu"], .dropdown, .menu-popup, #chatMenu, #moreMenu {
       background: #1a1d2e !important;
       backdrop-filter: none !important;
@@ -42,10 +42,18 @@
       font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.5;
     }
 
-    /* 3. Classic Navy-Purple Gemini Glowing Welcome Cards */
+    /* 3. Upgrade original .welcome container cleanly without hiding it */
+    .welcome {
+      display: block !important;
+      padding: 0 16px !important;
+      margin-top: 8vh !important;
+    }
+    .welcome > h1, .welcome > p {
+      display: none !important;
+    }
     #vedu-home-stage {
-      width: 100%; max-width: 640px; margin: 16px auto; padding: 14px 16px;
-      display: flex; flex-direction: column; align-items: center; position: relative; z-index: 2;
+      width: 100%; max-width: 640px; margin: 0 auto;
+      display: flex; flex-direction: column; align-items: center;
     }
     .vedu-hero-title {
       font-size: 27px; font-weight: 700; margin: 0 0 6px 0; text-align: center;
@@ -133,14 +141,14 @@
     if (activeRec) {
       activeRec.stop();
       activeRec = null;
-      micBtn.classList.remove('vedu-mic-active');
+      if (micBtn) micBtn.classList.remove('vedu-mic-active');
       return;
     }
     const rec = new SpeechRec();
     rec.lang = 'hi-IN';
     rec.interimResults = true;
     activeRec = rec;
-    micBtn.classList.add('vedu-mic-active');
+    if (micBtn) micBtn.classList.add('vedu-mic-active');
     const inputEl = document.getElementById('input') || document.querySelector('textarea, input[type="text"]');
     rec.onresult = function (ev) {
       let txt = '';
@@ -152,12 +160,12 @@
     };
     rec.onend = function () {
       activeRec = null;
-      micBtn.classList.remove('vedu-mic-active');
+      if (micBtn) micBtn.classList.remove('vedu-mic-active');
     };
     rec.onerror = function (err) {
       activeRec = null;
-      micBtn.classList.remove('vedu-mic-active');
-      alert('Browser address bar ke lock icon se Microphone Allow karein (' + err.error + ')');
+      if (micBtn) micBtn.classList.remove('vedu-mic-active');
+      alert('Address bar ke lock icon se Microphone Allow karein (' + err.error + ')');
     };
     rec.start();
   }
@@ -195,8 +203,7 @@
     }
 
     const clickedEl = e.target.closest('button, div, span, a');
-    if (clickedEl && clickedEl.children.length === 0 && (clickedEl.textContent || '').trim() === 'S' && clickedEl.getBoundingClientRect().top > window.innerHeight - 120) {
-      e.stopPropagation();
+    if (clickedEl && clickedEl.children.length === 0 && (clickedEl.textContent || '').trim() === 'S' && clickedEl.getBoundingClientRect().top > window.innerHeight - 130) {
       if (sPop) { sPop.remove(); return; }
       const pop = document.createElement('div');
       pop.id = 'vedu-s-popup';
@@ -225,16 +232,14 @@
     const micCandidate = e.target.closest('button, [role="button"], svg');
     if (micCandidate) {
       const rect = micCandidate.getBoundingClientRect();
-      if (rect.top > window.innerHeight - 110 && rect.left > window.innerWidth - 130 && rect.right < window.innerWidth - 55) {
-        e.preventDefault();
-        e.stopPropagation();
+      if (rect.top > window.innerHeight - 110 && rect.left > window.innerWidth - 135 && rect.right < window.innerWidth - 52) {
         toggleVoiceInput(micCandidate.closest('button') || micCandidate);
       }
     }
-  }, true);
+  });
 
   function updateUI() {
-    document.querySelectorAll('.msg.model .bubble, .msg.bot .bubble, .message.model .text, .message.assistant .content, [data-role="model"] .bubble').forEach(function (el) {
+    document.querySelectorAll('.msg.bot').forEach(function (el) {
       if (el.querySelector('textarea, input')) return;
       const raw = el.dataset.veduRaw || el.innerText;
       if (!raw || !raw.trim() || el.dataset.veduLastRendered === raw) return;
@@ -244,38 +249,23 @@
       el.innerHTML = renderVeduMarkdown(raw);
     });
 
-    const existing = document.getElementById('vedu-home-stage');
-    const heading = Array.from(document.querySelectorAll('h1, h2, h3, p, div, span')).find(function (el) {
-      return !el.closest('#vedu-home-stage') && el.children.length === 0 && /^How can I help you today\??$/i.test((el.textContent || '').trim());
-    });
-
-    if (!heading || heading.offsetParent === null) {
-      if (existing) existing.remove();
-      return;
-    }
-
-    const parent = heading.parentElement;
-    if (parent && parent.id !== 'vedu-home-stage') {
-      Array.from(parent.children).forEach(function (c) {
-        if (c.id !== 'vedu-home-stage') c.style.display = 'none';
-      });
-      if (!existing) {
-        const stage = document.createElement('div');
-        stage.id = 'vedu-home-stage';
-        stage.innerHTML =
-          '<h1 class="vedu-hero-title">Hello, Shreyansh</h1>' +
-          '<p class="vedu-hero-sub">Where should we start?</p>' +
-          '<div class="vedu-cards-grid">' +
-            '<button type="button" class="vedu-glow-card" data-prompt="Create a realistic, high-detail image of " data-send="0"><div class="vedu-card-icon">🎨</div><div class="vedu-card-title">Create image</div><p class="vedu-card-desc">Generate a cinematic photo or poster</p></button>' +
-            '<button type="button" class="vedu-glow-card" data-prompt="Help me write something impactful. Ask me what I need and my preferred tone." data-send="1"><div class="vedu-card-icon">✍️</div><div class="vedu-card-title">Help me write</div><p class="vedu-card-desc">Draft an email, caption, or message</p></button>' +
-            '<button type="button" class="vedu-glow-card" data-prompt="Let us brainstorm fresh ideas. Ask me what project I am working on." data-send="1"><div class="vedu-card-icon">💡</div><div class="vedu-card-title">Brainstorm ideas</div><p class="vedu-card-desc">Get fresh concepts for any project</p></button>' +
-            '<button type="button" class="vedu-glow-card" data-prompt="Explain a complex topic in simple steps. Ask me which topic I want to learn." data-send="1"><div class="vedu-card-icon">🧠</div><div class="vedu-card-title">Explain simply</div><p class="vedu-card-desc">Break down any tough topic step-by-step</p></button>' +
-          '</div>';
-        parent.appendChild(stage);
-      }
+    const welcomeBox = document.querySelector('.welcome');
+    if (welcomeBox && !document.getElementById('vedu-home-stage')) {
+      const stage = document.createElement('div');
+      stage.id = 'vedu-home-stage';
+      stage.innerHTML =
+        '<h1 class="vedu-hero-title">Hello, Shreyansh</h1>' +
+        '<p class="vedu-hero-sub">Where should we start?</p>' +
+        '<div class="vedu-cards-grid">' +
+          '<button type="button" class="vedu-glow-card" data-prompt="Create a realistic, high-detail image of " data-send="0"><div class="vedu-card-icon">🎨</div><div class="vedu-card-title">Create image</div><p class="vedu-card-desc">Generate a cinematic photo or poster</p></button>' +
+          '<button type="button" class="vedu-glow-card" data-prompt="Help me write something impactful. Ask me what I need and my preferred tone." data-send="1"><div class="vedu-card-icon">✍️</div><div class="vedu-card-title">Help me write</div><p class="vedu-card-desc">Draft an email, caption, or message</p></button>' +
+          '<button type="button" class="vedu-glow-card" data-prompt="Let us brainstorm fresh ideas. Ask me what project I am working on." data-send="1"><div class="vedu-card-icon">💡</div><div class="vedu-card-title">Brainstorm ideas</div><p class="vedu-card-desc">Get fresh concepts for any project</p></button>' +
+          '<button type="button" class="vedu-glow-card" data-prompt="Explain a complex topic in simple steps. Ask me which topic I want to learn." data-send="1"><div class="vedu-card-icon">🧠</div><div class="vedu-card-title">Explain simply</div><p class="vedu-card-desc">Break down any tough topic step-by-step</p></button>' +
+        '</div>';
+      welcomeBox.appendChild(stage);
     }
   }
 
-  setInterval(updateUI, 350);
+  setInterval(updateUI, 400);
   updateUI();
 })();
