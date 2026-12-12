@@ -527,13 +527,28 @@ async function requestReply(){
  loading.innerHTML='<span class="vedu-thinking"><span class="vedu-thinking-label">Thinking</span><span class="vedu-thinking-dots"><i></i><i></i><i></i></span></span>';
  let reply='';
  try{
-  const result=await fetch('/api/stream',{
-   method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({messages:history,browseWeb}),
-   signal:requestController.signal
-  });
-  if(!result.ok)throw new Error('Request failed: '+result.status);
+  let result=null;
+  for(let attempt=0;attempt<2;attempt++){
+   try{
+    result=await fetch('/api/stream',{
+     method:'POST',
+     headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({messages:history,browseWeb}),
+     signal:requestController.signal
+    });
+    if(!result.ok){
+     const detail=await result.text().catch(()=> '');
+     const err=new Error('Request failed: '+result.status+(detail?' · '+detail.slice(0,180):''));
+     err.retryable=result.status===429||result.status>=500;
+     throw err;
+    }
+    break;
+   }catch(err){
+    if(err.name==='AbortError'||attempt===1||reply||err.retryable===false)throw err;
+    loading.textContent='Connection issue. Retrying…';
+    await new Promise(resolve=>setTimeout(resolve,700));
+   }
+  }
   const reader=result.body.getReader();
   const decoder=new TextDecoder();
   loading.textContent='';
