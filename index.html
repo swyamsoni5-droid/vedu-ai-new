@@ -248,7 +248,8 @@ const input=document.getElementById('input');
 const chat=document.getElementById('chat');
 const messages=document.getElementById('messages');
 function scrollMessagesToBottom(smooth=false){if(!messages)return;const top=messages.scrollHeight;if(smooth)messages.scrollTo({top,behavior:'smooth'});else messages.scrollTop=top;}
-function resizeChatInput(){if(!input)return;input.style.height='40px';const next=Math.min(input.scrollHeight,140);input.style.height=next+'px';input.style.overflowY=input.scrollHeight>140?'auto':'hidden';}
+function resizeChatInput(){if(!input)return;input.style.height='auto';const full=input.scrollHeight;const next=Math.max(40,Math.min(full,140));input.style.height=next+'px';input.style.overflowY=full>140?'auto':'hidden';}
+function resetChatInput(){if(!input)return;input.value='';input.style.height='40px';input.style.overflowY='hidden';}
 input.addEventListener('input',resizeChatInput);
 window.addEventListener('resize',()=>{if(messages&&messages.scrollHeight-messages.scrollTop-messages.clientHeight<180)scrollMessagesToBottom();});
 const welcome=document.getElementById('welcome');
@@ -346,6 +347,7 @@ function openChat(id){
  const item=chats.find(c=>c.id===id);
  if(!item)return;
  currentChatId=id;
+ resetChatInput();
  history=item.messages.map(m=>({...m}));
  chat.innerHTML='';
  welcome.style.display=history.length?'none':'block';
@@ -371,6 +373,7 @@ function closeSidebar(){
 }
 function newChat(){
  saveCurrentChat();
+ resetChatInput();
  history=[];
  currentChatId=null;
  chat.innerHTML='';
@@ -499,7 +502,7 @@ function toggleDictation(){
   dictateRec.onresult=(e)=>{
    let t='';
    for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;
-   input.value=t;
+   input.value=t;resizeChatInput();
   };
  }
  if(dictateOn){try{dictateRec.stop();}catch(e){}}
@@ -785,7 +788,7 @@ sendMessage=async function(){
  }else{
   history.push({role:"user",text:t,document:{mimeType:selectedImage.mimeType,data:selectedImage.data||undefined,text:selectedImage.text||undefined,name:selectedImage.name}});
  }
- clearSelectedImage();saveCurrentChat();input.value="";await requestReply();input.focus();
+ clearSelectedImage();saveCurrentChat();input.value="";resizeChatInput();await requestReply();input.focus();
 };
 function openDocPicker(){document.getElementById("attachMenu").classList.remove("open");document.getElementById("docInput").click()}
 async function veduLoadScript(url, globalName){
