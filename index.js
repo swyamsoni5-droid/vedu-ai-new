@@ -65,7 +65,82 @@ app.use('/api/*', async (c, next) => {
   }
 });
 
-let aiClient;
+// Gemini API key pool. Set GEMINI_API_KEYS as comma-separated keys in Render.
+// GEMINI_API_KEY remains supported as a backward-compatible fallback.
+const apiKeys = (process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || '').split(',').map((key) => key.trim()).filter(Boolean);
+const aiClients = new Map();
+const keyCooldowns = new Map();
+let nextKeyIndex = 0;
+
+function getGeminiErrorDetails(error) {
+  const message = String(error && error.message || error || 'Unknown Gemini error');
+  const status = Number(error && (error.status || error.code || (error.response && error.response.status))) || 0;
+  const match = message.match(/\\b(429|500|502|503|504)\\b/);
+  return { message, status: status || (match ? Number(match[1]) : 0) };
+}
+function isRetryableGeminiError(error) {
+  const d = getGeminiErrorDetails(error);
+  return [429, 500, 502, 503, 504].includes(d.status) || /resource_exhausted|quota exceeded|rate.?limit|temporarily unavailable|ECONNRESET|ETIMEDOUT|fetch failed|socket hang up/i.test(d.message);
+}
+function cooldownGeminiKey(key, error) {
+  const d = getGeminiErrorDetails(error);
+  const daily = /per.?day|requests per day|rpd|daily quota/i.test(d.message);
+  keyCooldowns.set(key, Date.now() + (daily ? 30 * 60 * 1000 : d.status === 429 ? 60 * 1000 : 15 * 1000));
+}
+function getGeminiKeyOrder() {
+  if (!apiKeys.length) throw new Error('Gemini API key missing. Set GEMINI_API_KEYS or GEMINI_API_KEY in Render.');
+  const start = nextKeyIndex++ % apiKeys.length;
+  return apiKeys.slice(start).concat(apiKeys.slice(0, start));
+}
+async function getAI(key) {
+  if (!aiClients.has(key)) {
+    const { GoogleGenAI } = await import('@google/genai');
+    aiClients.set(key, new GoogleGenAI({ apiKey: key, httpOptions: { apiVersion: 'v1beta' } }));
+  }
+  return aiClients.get(key);
+}
+async function generateContentWithRotation(model, contents, config) {
+  let lastError;
+  const ordered = getGeminiKeyOrder();
+  const now = Date.now();
+  const available = ordered.filter((key) => (keyCooldowns.get(key) || 0) <= now);
+  for (const key of (available.length ? available : ordered)) {
+    try {
+      const ai = await getAI(key);
+      return await ai.models.generateContent({ model, contents, config });
+    } catch (error) {
+      lastError = error;
+      if (!isRetryableGeminiError(error)) throw error;
+      cooldownGeminiKey(key, error);
+      console.warn('Gemini key rotated for ' + model + ':', getGeminiErrorDetails(error).message);
+    }
+  }
+  throw lastError || new Error('All configured Gemini API keys are temporarily unavailable');
+}
+async function* generateContentStreamWithRotation(model, contents, config) {
+  let lastError;
+  const ordered = getGeminiKeyOrder();
+  const now = Date.now();
+  const available = ordered.filter((key) => (keyCooldowns.get(key) || 0) <= now);
+  for (const key of (available.length ? available : ordered)) {
+    let emitted = false;
+    try {
+      const ai = await getAI(key);
+      const stream = await ai.models.generateContentStream({ model, contents, config });
+      for await (const chunk of stream) {
+        if (chunk && chunk.text) emitted = true;
+        yield chunk;
+      }
+      return;
+    } catch (error) {
+      lastError = error;
+      if (emitted || !isRetryableGeminiError(error)) throw error;
+      cooldownGeminiKey(key, error);
+      console.warn('Gemini stream key rotated for ' + model + ':', getGeminiErrorDetails(error).message);
+    }
+  }
+  throw lastError || new Error('All configured Gemini API keys are temporarily unavailable');
+}
 
 const VEDU_SYSTEM_PROMPT =
   'You are VEDU AI, created and owned by Shreyansh Soni. ' +
@@ -118,19 +193,6 @@ async function generateWithOpenRouter(history, systemInstruction) {
     ? answer.filter(part => part && part.type === 'text').map(part => part.text || '').join('') : '';
   if (!text.trim()) throw new Error('OpenRouter returned an empty response');
   return text;
-}
-
-async function getAI() {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error('Gemini API key missing');
-  }
-  if (!aiClient) {
-    const { GoogleGenAI } = await import('@google/genai');
-    aiClient = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY
-    });
-  }
-  return aiClient;
 }
 
 app.post('/api/live-token', async (c) => {
@@ -242,8 +304,6 @@ app.post('/api/chat', async (c) => {
     }
 
     const history = buildGeminiHistory(messages);
-    const ai = await getAI();
-
     const route = routeRequest(messages, body);
     const config = {
       systemInstruction: VEDU_SYSTEM_PROMPT +
@@ -260,7 +320,7 @@ app.post('/api/chat', async (c) => {
     let lastModelError = null;
     for (const model of [preferredModel, ...fallbackModels]) {
       try {
-        response = await ai.models.generateContent({ model, contents: history, config });
+        response = await generateContentWithRotation(model, history, config);
         if (response && response.text) break;
         lastModelError = new Error('Model returned an empty response: ' + model);
       } catch (modelError) {
@@ -317,8 +377,6 @@ app.post('/api/stream', async (c) => {
     }
 
     const history = buildGeminiHistory(messages);
-    const ai = await getAI();
-
     const route = routeRequest(messages, body);
     const config = {
       systemInstruction: VEDU_SYSTEM_PROMPT +
@@ -339,11 +397,7 @@ app.post('/api/stream', async (c) => {
           if (isStudyMode) {
             // Study requests use a direct response path instead of streaming.
             // This avoids an empty stream being shown as "No response received".
-            const response = await ai.models.generateContent({
-              model: standardChatModel,
-              contents: history,
-              config
-            });
+            const response = await generateContentWithRotation(standardChatModel, history, config);
             let output = String(response.text || '').trim();
             if (!output) {
               const candidate = response.candidates && response.candidates[0];
@@ -352,11 +406,7 @@ app.post('/api/stream', async (c) => {
             }
             emittedText = true; controller.enqueue(encoder.encode(output));
           } else if (shouldBrowseWeb) {
-            const response = await ai.models.generateContent({
-              model: standardChatModel,
-              contents: history,
-              config: { ...config, tools: [{ googleSearch: {} }] }
-            });
+            const response = await generateContentWithRotation(standardChatModel, history, { ...config, tools: [{ googleSearch: {} }] });
             let output = response.text || '';
             if (!output.trim()) {
               const candidate = response.candidates && response.candidates[0];
@@ -382,19 +432,11 @@ app.post('/api/stream', async (c) => {
             let stream;
             let activeModel = standardChatModel;
             try {
-              stream = await ai.models.generateContentStream({
-                model: activeModel,
-                contents: history,
-                config
-              });
+              stream = generateContentStreamWithRotation(activeModel, history, config);
             } catch (primaryError) {
               console.error('Primary streaming model failed (' + activeModel + '):', primaryError.message);
               activeModel = fallbackModel;
-              stream = await ai.models.generateContentStream({
-                model: activeModel,
-                contents: history,
-                config
-              });
+              stream = generateContentStreamWithRotation(activeModel, history, config);
             }
             let streamedText = '';
             try {
@@ -409,11 +451,7 @@ app.post('/api/stream', async (c) => {
               if (streamedText.trim()) throw streamError;
               console.error('Streaming model failed before producing text (' + activeModel + '):', streamError.message);
               const retryModel = activeModel === standardChatModel ? fallbackModel : standardChatModel;
-              const retryStream = await ai.models.generateContentStream({
-                model: retryModel,
-                contents: history,
-                config
-              });
+              const retryStream = generateContentStreamWithRotation(retryModel, history, config);
               for await (const chunk of retryStream) {
                 if (chunk.text) {
                   streamedText += chunk.text;
@@ -424,11 +462,7 @@ app.post('/api/stream', async (c) => {
             // Some model responses can finish without emitting text chunks.
             // Retry once with non-streaming generation instead of returning an empty reply.
             if (!streamedText.trim()) {
-              const fallback = await ai.models.generateContent({
-                model: standardChatModel,
-                contents: history,
-                config
-              });
+              const fallback = await generateContentWithRotation(standardChatModel, history, config);
               const fallbackText = String(fallback.text || '').trim();
               if (fallbackText) {
                 controller.enqueue(encoder.encode(fallbackText));
