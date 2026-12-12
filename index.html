@@ -246,7 +246,7 @@ function saveCurrentChat(){
  }
  const item=chats.find(c=>c.id===currentChatId);
  if(item){
-  item.messages=history.map(m=>({...m}));
+  item.messages=history.map(m=>{const copy={...m};if(copy.document&&copy.document.data){copy.document={name:copy.document.name,mimeType:copy.document.mimeType,unavailable:true};}return copy;});
   const first=history.find(m=>m.role==='user');
   item.title=first ? first.text.slice(0,35) : 'New chat';
  }
@@ -639,16 +639,43 @@ function handleImageFile(ev){let f=ev.target.files[0];if(!f)return;let r=new Fil
 const origSendMessage=sendMessage;
 sendMessage=async function(){
  if(!selectedImage)return origSendMessage();
- let t=input.value.trim()||"Is photo ke baare me batao";
+ let t=input.value.trim()||(selectedImage.dataUrl?"Is photo ke baare me batao":"Please analyze this attached document and explain its key points.");
  if(sendButton.disabled)return;
  welcome.style.display="none";
  let d=addMessage(t,"user");
- if(d){let im=document.createElement("img");im.src=selectedImage.dataUrl;im.className="chat-img-thumb";d.prepend(im)}
- history.push({role:"user",text:t,image:{mimeType:selectedImage.mimeType,data:selectedImage.data}});
+ if(d){
+  if(selectedImage.dataUrl){let im=document.createElement("img");im.src=selectedImage.dataUrl;im.className="chat-img-thumb";d.prepend(im);}
+  else{let chip=document.createElement("div");chip.textContent="📄 "+(selectedImage.name||"Attached document");chip.style.cssText="display:inline-block;padding:7px 10px;margin:0 0 8px;border:1px solid #555;border-radius:10px;color:#c9b8ff;font-size:13px";d.prepend(chip);}
+ }
+ if(selectedImage.dataUrl){
+  history.push({role:"user",text:t,image:{mimeType:selectedImage.mimeType,data:selectedImage.data}});
+ }else{
+  history.push({role:"user",text:t,document:{mimeType:selectedImage.mimeType,data:selectedImage.data||undefined,text:selectedImage.text||undefined,name:selectedImage.name}});
+ }
  clearSelectedImage();saveCurrentChat();input.value="";await requestReply();input.focus();
 };
 function openDocPicker(){document.getElementById("attachMenu").classList.remove("open");document.getElementById("docInput").click()}
-function handleDocFile(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=e=>{let b=e.target.result.split(",")[1],m=f.type||"text/plain";selectedImage={mimeType:m,data:b,dataUrl:""};document.getElementById("imgPreviewThumb").style.display="none";document.getElementById("imgPreviewName").textContent="📄 "+f.name;document.getElementById("imgPreviewBar").classList.add("show")};r.readAsDataURL(f);ev.target.value=""}
+function handleDocFile(ev){
+ let f=ev.target.files[0];if(!f)return;
+ if(f.size>10*1024*1024){alert("File size 10 MB se kam rakhein.");ev.target.value="";return;}
+ const isPdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name);
+ const preview=document.getElementById("imgPreviewThumb");
+ preview.style.display="none";
+ document.getElementById("imgPreviewName").textContent="📄 "+f.name;
+ document.getElementById("imgPreviewBar").classList.add("show");
+ if(isPdf){
+  const r=new FileReader();
+  r.onload=e=>{selectedImage={mimeType:"application/pdf",data:e.target.result.split(",")[1],dataUrl:"",name:f.name};};
+  r.onerror=()=>alert("PDF read nahi ho payi.");
+  r.readAsDataURL(f);
+ }else{
+  const r=new FileReader();
+  r.onload=e=>{selectedImage={mimeType:"text/plain",text:String(e.target.result||"").slice(0,120000),dataUrl:"",name:f.name};};
+  r.onerror=()=>alert("Document read nahi ho paya.");
+  r.readAsText(f);
+ }
+ ev.target.value="";
+}
 document.addEventListener("click",e=>{let s=document.getElementById("sidebar");if(s&&s.classList.contains("open")&&!e.target.closest("#sidebar")&&!e.target.closest(".menu"))closeSidebar()});
 </script>
 
