@@ -200,7 +200,7 @@ app.post('/api/chat', async (c) => {
       model: 'gemini-3.5-flash-lite',
       contents: history,
       config: {
-        systemInstruction: VEDU_SYSTEM_PROMPT + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '')
+        systemInstruction: VEDU_SYSTEM_PROMPT + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '') + (typeof body.veduMemory === 'string' && body.veduMemory.trim() ? '\n\nUser-approved VEDU Memory (use only when relevant; do not assume it is always current):\n' + body.veduMemory.slice(0, 5000) : '')
       }
     });
 
@@ -229,7 +229,7 @@ app.post('/api/stream', async (c) => {
     const ai = await getAI();
 
     const config = {
-      systemInstruction: VEDU_SYSTEM_PROMPT + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '')
+      systemInstruction: VEDU_SYSTEM_PROMPT + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '') + (typeof body.veduMemory === 'string' && body.veduMemory.trim() ? '\n\nUser-approved VEDU Memory (use only when relevant; do not assume it is always current):\n' + body.veduMemory.slice(0, 5000) : '')
     };
 
     const encoder = new TextEncoder();
