@@ -171,15 +171,35 @@
       .replace(/`([^`\n]+)`/g, '<code class="vedu-inline">$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
-    return text.split('\n').map(function (line) {
+    const lines = text.split('\n');
+    const out = [];
+    function cells(row) {
+      return row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (cell) { return cell.trim(); });
+    }
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const next = lines[i + 1] || '';
+      if (line.indexOf('|') !== -1 && /^\s*\|?\s*:?-{3,}/.test(next) && next.indexOf('|') !== -1) {
+        const headers = cells(line);
+        i++;
+        let table = '<table><thead><tr>' + headers.map(function (cell) { return '<th>' + cell + '</th>'; }).join('') + '</tr></thead><tbody>';
+        while (i + 1 < lines.length && lines[i + 1].indexOf('|') !== -1 && lines[i + 1].trim()) {
+          i++;
+          const row = cells(lines[i]);
+          table += '<tr>' + headers.map(function (_, col) { return '<td>' + (row[col] || '') + '</td>'; }).join('') + '</tr>';
+        }
+        out.push(table + '</tbody></table>');
+        continue;
+      }
       const m = line.trim().match(/^@@VEDU_CODE_(\d+)@@$/);
-      if (m) return codeBlocks[Number(m[1])];
-      if (/^###\s+/.test(line)) return '<h3>' + line.replace(/^###\s+/, '') + '</h3>';
-      if (/^##\s+/.test(line)) return '<h2>' + line.replace(/^##\s+/, '') + '</h2>';
-      if (/^#\s+/.test(line)) return '<h1>' + line.replace(/^#\s+/, '') + '</h1>';
-      if (/^[-*•]\s+/.test(line)) return '<p>• ' + line.replace(/^[-*•]\s+/, '') + '</p>';
-      return line.trim() ? '<p>' + line + '</p>' : '';
-    }).join('');
+      if (m) out.push(codeBlocks[Number(m[1])]);
+      else if (/^###\s+/.test(line)) out.push('<h3>' + line.replace(/^###\s+/, '') + '</h3>');
+      else if (/^##\s+/.test(line)) out.push('<h2>' + line.replace(/^##\s+/, '') + '</h2>');
+      else if (/^#\s+/.test(line)) out.push('<h1>' + line.replace(/^#\s+/, '') + '</h1>');
+      else if (/^[-*•]\s+/.test(line)) out.push('<p>• ' + line.replace(/^[-*•]\s+/, '') + '</p>');
+      else out.push(line.trim() ? '<p>' + line + '</p>' : '');
+    }
+    return out.join('');
   }
 
   let activeRec = null;
