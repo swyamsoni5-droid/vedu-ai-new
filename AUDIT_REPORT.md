@@ -1,6 +1,6 @@
 # VEDU AI — Repository Audit Report
 
-**Review date:** 2026-12-12  
+**Review date:** 2026-12-12 (follow-up review)  
 **Repository:** `swyamsoni5-droid/vedu-ai-new`  
 **Scope:** Static code/configuration review of the current default-branch files `index.html`, `index.js`, `vedu-ext.js`, `package.json`, `firebase.json`, and `firestore.rules`.  
 **Not performed:** Live browser/device tests, authenticated API tests, Render deployment/log inspection, Firebase console configuration review, dependency vulnerability scan, or a full Android build. A feature present in code is not proof that its full user flow works.
@@ -29,7 +29,7 @@ The repository already contains substantial chat, settings, authentication, Fire
 - **Evidence:** `index.js` defines `FIREBASE_WEB_API_KEY` using an environment variable with a literal fallback.
 - **Impact:** Firebase web API keys are commonly client-visible identifiers, not authentication secrets; however, embedding a fallback makes environment separation and key restriction harder to manage.
 - **Recommendation:** Configure the key through deployment environment variables, remove the fallback, and restrict the key in Google Cloud to the required Firebase APIs and appropriate application domains where supported. Keep Firebase Auth ID-token verification and Firestore rules as separate access controls.
-- **Status:** Configuration hardening recommended; do not rotate blindly without updating Firebase client/deployment configuration.
+- **Status:** Open. The server still has a source fallback. It was intentionally not removed during this pass because doing so without first confirming the Render environment variable would risk breaking the working live app. Configure `FIREBASE_WEB_API_KEY` in Render, verify the deployed app, then remove the fallback in a separate change. The Firebase web key is not a Gemini/service-account secret; apply API and application restrictions.
 
 ### Medium — M1. Rate limiting is process-local
 - **Evidence:** `index.js` uses an in-memory `Map` for per-user request windows.
@@ -47,13 +47,13 @@ The repository already contains substantial chat, settings, authentication, Fire
 - **Evidence:** `package.json` includes Capacitor Android scripts/dependencies, but this audit did not verify native Android project files, signing, permissions, release build, or Play Console readiness.
 - **Impact:** A working mobile web UI is not proof of a production-ready Android app.
 - **Recommendation:** Verify the Android project, application ID, signing setup, network/security configuration, permissions, offline/error states, and release build on a physical device.
-- **Status:** Unknown / requires build verification.
+- **Status:** Partially verified. The repository has an Android GitHub Actions workflow that generates a Capacitor project and builds a debug APK plus a release AAB artifact. The AAB is not production-signed and is not Play Store ready. Physical-device testing, production signing, Play App Signing fingerprints, and Play Console checks remain open.
 
 ### Low — L1. Project metadata and documentation are sparse
 - **Evidence:** `package.json` has an empty description and generic metadata; a root `README.md` was not found.
 - **Impact:** Setup, environment variables, architecture, deployment, and recovery steps are not documented in the repository.
 - **Recommendation:** Add a README with safe setup instructions, required environment-variable NAMES (never values), deploy process, test commands, and known limitations.
-- **Status:** Documentation improvement.
+- **Status:** Partially resolved: added `README.md` with setup, Firebase, Android, deployment, and release caveats, plus `.gitignore` for local secrets and generated build output.
 
 ## Existing implementation confirmed in code
 
@@ -71,12 +71,12 @@ These are **code-presence findings**, not claims that each feature has passed en
 
 ## Verification plan (next)
 
-1. Add syntax checks and automated smoke tests without changing UI behaviour.
+1. Syntax checks and CI workflow are now present; extend automated smoke tests without changing UI behaviour.
 2. Test sign-in, chat, streaming, fallback, history sync, file upload, voice, and image flows on the deployed app.
 3. Verify Firestore rules against the actual collection paths used by the client.
 4. Inspect Render environment variable names and deployment logs; never print secret values.
 5. Build and install the Android app on a real device; verify permissions and release configuration.
-6. Re-run the audit and mark each finding Resolved / Partially resolved / Open with evidence.
+6. Re-run the audit and mark each finding Resolved / Partially resolved / Open with evidence. The Android workflow now also triggers when the UI, Firebase rules/config, README, or ignore rules change.
 
 ## Change safety
 
