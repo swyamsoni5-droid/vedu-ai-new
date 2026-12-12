@@ -237,8 +237,24 @@ app.post('/api/stream', async (c) => {
       async start(controller) {
         try {
           const latestQuestion = String(messages[messages.length - 1].text || '');
+          const isStudyMode = /Act as VEDU Study Mode/i.test(latestQuestion);
           const shouldBrowseWeb = !!body.browseWeb || /\b(latest|latest news|today|current|live|breaking|weather|forecast|score|price|rate|market|result|2026)\b|aaj|abhi|taaza|taaza khabar|khabar|mausam|bhav|daam|rate|nateeja/i.test(latestQuestion);
-          if (shouldBrowseWeb) {
+          if (isStudyMode) {
+            // Study requests use a direct response path instead of streaming.
+            // This avoids an empty stream being shown as "No response received".
+            const response = await ai.models.generateContent({
+              model: 'gemini-3.8-flash',
+              contents: history,
+              config
+            });
+            let output = String(response.text || '').trim();
+            if (!output) {
+              const candidate = response.candidates && response.candidates[0];
+              const reason = candidate && candidate.finishReason ? String(candidate.finishReason) : 'unknown';
+              output = 'Study Mode ko is baar text response nahi mila (finish reason: ' + reason + '). Ek baar dobara try karein.';
+            }
+            controller.enqueue(encoder.encode(output));
+          } else if (shouldBrowseWeb) {
             const response = await ai.models.generateContent({
               model: 'gemini-3.8-flash',
               contents: history,
