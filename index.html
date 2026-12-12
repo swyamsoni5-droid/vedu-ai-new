@@ -250,11 +250,13 @@ function saveCurrentChat(){
  const item=chats.find(c=>c.id===currentChatId);
  if(item){
   item.messages=history.map(m=>{const copy={...m};if(copy.document&&copy.document.data){copy.document={name:copy.document.name,mimeType:copy.document.mimeType,unavailable:true};}return copy;});
+  item.updatedAt=Date.now();
   const first=history.find(m=>m.role==='user');
   item.title=first ? first.text.slice(0,35) : 'New chat';
  }
  localStorage.setItem('veduChats',JSON.stringify(chats));
  renderChatList();
+ if(window.veduCloudSaveChat){const saved=chats.find(c=>c.id===currentChatId);if(saved)window.veduCloudSaveChat(saved);}
 }
 
 function renderChatList(){
@@ -290,14 +292,17 @@ function renderChatList(){
    const name=prompt('Enter new chat name:',item.title);
    if(name && name.trim()){
     item.title=name.trim();
+    item.updatedAt=Date.now();
     localStorage.setItem('veduChats',JSON.stringify(chats));
     renderChatList();
+    if(window.veduCloudSaveChat)window.veduCloudSaveChat(item);
    }
   });
 
   makeOption('🗑️ Delete',()=>{
    if(confirm('Delete this chat?')){
     chats=chats.filter(c=>c.id!==item.id);
+    if(window.veduCloudDeleteChat)window.veduCloudDeleteChat(item.id);
     if(currentChatId===item.id){
      currentChatId=null;
      history=[];
@@ -720,6 +725,7 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, doc, getDocs, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyD7lRXYTxg1kax1SA23qtSgD2B8YySOQOs",
@@ -732,6 +738,65 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
 
   const fbApp = initializeApp(firebaseConfig);
   const auth = getAuth(fbApp);
+  const db = getFirestore(fbApp);
+  let cloudUser = null;
+  let cloudSyncBusy = false;
+  function setCloudStatus(message, good) {
+    const el = document.getElementById('vedu-cloud-status');
+    if (el) { el.textContent = message; el.style.color = good ? '#79d8bd' : '#e6bd7a'; }
+  }
+  function safeCloudChat(item) {
+    const copy = { id: String(item.id), title: String(item.title || 'New chat').slice(0, 120), updatedAt: Number(item.updatedAt || Date.now()) };
+    copy.messages = (Array.isArray(item.messages) ? item.messages : []).map((m) => {
+      const out = { role: m.role === 'model' ? 'model' : 'user', text: String(m.text || '').slice(0, 120000) };
+      if (m.document && m.document.text) out.document = { name: String(m.document.name || 'Document').slice(0, 160), mimeType: String(m.document.mimeType || 'text/plain'), text: String(m.document.text).slice(0, 120000) };
+      if (m.image && m.image.name) out.image = { name: String(m.image.name).slice(0, 160), unavailable: true };
+      return out;
+    });
+    return copy;
+  }
+  async function cloudSaveChat(item) {
+    if (!cloudUser || !item || !item.id) return;
+    const safe = safeCloudChat(item);
+    await setDoc(doc(db, 'users', cloudUser.uid, 'chats', safe.id), safe);
+    setCloudStatus('Cloud sync is on · ' + (cloudUser.email || 'Signed in'), true);
+  }
+  window.veduCloudSaveChat = (item) => cloudSaveChat(item).catch((e) => { console.warn('VEDU cloud save:', e); setCloudStatus('Cloud sync unavailable · check Firestore setup', false); });
+  window.veduCloudDeleteChat = async (id) => {
+    if (!cloudUser || !id) return;
+    try { await deleteDoc(doc(db, 'users', cloudUser.uid, 'chats', String(id))); }
+    catch (e) { console.warn('VEDU cloud delete:', e); setCloudStatus('Cloud delete failed · check connection', false); }
+  };
+  async function syncCloudChats() {
+    if (!cloudUser || cloudSyncBusy) return;
+    cloudSyncBusy = true;
+    setCloudStatus('Syncing chats…', false);
+    try {
+      const snap = await getDocs(collection(db, 'users', cloudUser.uid, 'chats'));
+      const remote = snap.docs.map((d) => d.data()).filter((x) => x && x.id);
+      const local = Array.isArray(chats) ? chats : [];
+      const merged = new Map();
+      remote.forEach((item) => merged.set(String(item.id), item));
+      local.forEach((item) => {
+        const key = String(item.id), previous = merged.get(key);
+        if (!previous || Number(item.updatedAt || 0) >= Number(previous.updatedAt || 0)) merged.set(key, item);
+      });
+      chats = Array.from(merged.values()).sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0)).slice(0, 100);
+      localStorage.setItem('veduChats', JSON.stringify(chats));
+      renderChatList();
+      const writes = [];
+      chats.forEach((item) => {
+        const remoteItem = remote.find((r) => String(r.id) === String(item.id));
+        if (!remoteItem || Number(item.updatedAt || 0) > Number(remoteItem.updatedAt || 0)) writes.push(cloudSaveChat(item));
+      });
+      await Promise.all(writes);
+      setCloudStatus('Cloud sync is on · ' + (cloudUser.email || 'Signed in'), true);
+    } catch (e) {
+      console.warn('VEDU cloud sync:', e);
+      setCloudStatus('Cloud sync unavailable · enable Firestore and publish rules', false);
+    } finally { cloudSyncBusy = false; }
+  }
+
   window.firebaseAuth = auth;
   window.firebaseSignOut = signOut;
   const provider = new GoogleAuthProvider();
@@ -797,9 +862,13 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
   onAuthStateChanged(auth, async (user) => {
     if (user) {
       currentToken = await user.getIdToken();
+      cloudUser = user;
       overlay.style.display = 'none';
+      await syncCloudChats();
     } else {
+      cloudUser = null;
       currentToken = '';
+      setCloudStatus('Sign in to enable cloud sync', false);
       overlay.style.display = 'flex';
     }
   });
@@ -932,6 +1001,6 @@ function veduOpenSecurityCenter(){
 function veduSetTheme(theme){if(theme==='system'){document.body.classList.remove('vedu-light');localStorage.removeItem('veduTheme')}else{document.body.classList.toggle('vedu-light',theme==='light');localStorage.setItem('veduTheme',theme)}document.getElementById('vedu-side-modal').classList.remove('open')}
 (function(){if(localStorage.getItem('veduTheme')==='light')document.body.classList.add('vedu-light')})();
 </script>
-<script src="/vedu-ext.js?v=9"></script>
+<script src="/vedu-ext.js?v=10"></script>
 </body>
 </html>
