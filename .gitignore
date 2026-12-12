@@ -1,0 +1,23 @@
+# Secrets and local dependencies
+.env
+.env.*
+!.env.example
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Capacitor-generated Android project and build output
+android/
+dist/
+build/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Local/editor/OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
