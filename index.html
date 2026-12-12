@@ -197,7 +197,7 @@ body.vedu-light #input{color:#222}
 <button type="button" class="attach-item" onclick="openPluginsPanel()"><span class="attach-icon"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3M10 10h4v4h-4z"/></svg></span><span class="attach-label">Plugins</span></button>
 </div>
 <div id="vedu-plugins-modal" class="vedu-plugins-modal" onclick="if(event.target===this)this.classList.remove('open')"><div class="vedu-plugins-card"><div class="vedu-plugins-head"><strong>Plugins</strong><button type="button" onclick="document.getElementById('vedu-plugins-modal').classList.remove('open')">×</button></div><p>Plugin integrations are not connected yet.</p><span>Available integrations will appear here when enabled.</span></div></div>
-<input type="file" id="docInput" accept=".pdf,.txt,.csv,.json,.js,.py,.html,.md" style="display:none" onchange="handleDocFile(event)"/>
+<input type="file" id="docInput" accept=".pdf,.docx,.xlsx,.xls,.txt,.csv,.json,.js,.py,.html,.md" style="display:none" onchange="handleDocFile(event)"/>
 <input type="file" id="galleryInput" accept="image/*" style="display:none" onchange="handleImageFile(event)"/>
 <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handleImageFile(event)"/>
 </div>
@@ -678,25 +678,41 @@ sendMessage=async function(){
  clearSelectedImage();saveCurrentChat();input.value="";await requestReply();input.focus();
 };
 function openDocPicker(){document.getElementById("attachMenu").classList.remove("open");document.getElementById("docInput").click()}
-function handleDocFile(ev){
- let f=ev.target.files[0];if(!f)return;
+async function veduLoadScript(url, globalName){
+ if(window[globalName])return;
+ await new Promise((resolve,reject)=>{
+  const existing=document.querySelector('script[data-vedu-lib="'+globalName+'"]');
+  if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return;}
+  const script=document.createElement('script');script.src=url;script.async=true;script.dataset.veduLib=globalName;
+  script.onload=resolve;script.onerror=()=>reject(new Error('Library download failed'));document.head.appendChild(script);
+ });
+}
+async function handleDocFile(ev){
+ const f=ev.target.files[0];if(!f)return;
  if(f.size>10*1024*1024){alert("File size 10 MB se kam rakhein.");ev.target.value="";return;}
- const isPdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name);
+ const name=f.name||"Document", lower=name.toLowerCase();
  const preview=document.getElementById("imgPreviewThumb");
  preview.style.display="none";
- document.getElementById("imgPreviewName").textContent="📄 "+f.name;
+ document.getElementById("imgPreviewName").textContent="📄 "+name;
  document.getElementById("imgPreviewBar").classList.add("show");
- if(isPdf){
-  const r=new FileReader();
-  r.onload=e=>{selectedImage={mimeType:"application/pdf",data:e.target.result.split(",")[1],dataUrl:"",name:f.name};};
-  r.onerror=()=>alert("PDF read nahi ho payi.");
-  r.readAsDataURL(f);
- }else{
-  const r=new FileReader();
-  r.onload=e=>{selectedImage={mimeType:"text/plain",text:String(e.target.result||"").slice(0,120000),dataUrl:"",name:f.name};};
-  r.onerror=()=>alert("Document read nahi ho paya.");
-  r.readAsText(f);
- }
+ try{
+  if(lower.endsWith(".pdf")||f.type==="application/pdf"){
+   const data=await f.arrayBuffer();
+   const bytes=new Uint8Array(data);let binary="";for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+   selectedImage={mimeType:"application/pdf",data:btoa(binary),dataUrl:"",name};
+  }else if(lower.endsWith(".docx")){
+   await veduLoadScript("https://unpkg.com/mammoth@1.9.0/mammoth.browser.min.js","mammoth");
+   const result=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});
+   selectedImage={mimeType:"text/plain",text:String(result.value||"").slice(0,120000),dataUrl:"",name};
+  }else if(lower.endsWith(".xlsx")||lower.endsWith(".xls")){
+   await veduLoadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js","XLSX");
+   const workbook=window.XLSX.read(await f.arrayBuffer(),{type:"array"});
+   const text=workbook.SheetNames.map(sheet=>"# "+sheet+"\n"+window.XLSX.utils.sheet_to_csv(workbook.Sheets[sheet])).join("\n\n");
+   selectedImage={mimeType:"text/plain",text:text.slice(0,120000),dataUrl:"",name};
+  }else{
+   selectedImage={mimeType:"text/plain",text:String(await f.text()).slice(0,120000),dataUrl:"",name};
+  }
+ }catch(error){selectedImage=null;alert("Document read nahi ho paya: "+error.message);document.getElementById("imgPreviewBar").classList.remove("show");}
  ev.target.value="";
 }
 document.addEventListener("click",e=>{let s=document.getElementById("sidebar");if(s&&s.classList.contains("open")&&!e.target.closest("#sidebar")&&!e.target.closest(".menu"))closeSidebar()});
@@ -1016,6 +1032,6 @@ function veduOpenSecurityCenter(){
 function veduSetTheme(theme){if(theme==='system'){document.body.classList.remove('vedu-light');localStorage.removeItem('veduTheme')}else{document.body.classList.toggle('vedu-light',theme==='light');localStorage.setItem('veduTheme',theme)}document.getElementById('vedu-side-modal').classList.remove('open')}
 (function(){if(localStorage.getItem('veduTheme')==='light')document.body.classList.add('vedu-light')})();
 </script>
-<script src="/vedu-ext.js?v=10"></script>
+<script src="/vedu-ext.js?v=11"></script>
 </body>
 </html>
