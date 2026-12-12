@@ -27,6 +27,13 @@ body{margin:0;background:#16171d;color:#eceef2;font-family:Arial,sans-serif;over
 #input{flex:1 1 auto;min-width:0;background:transparent;border:0;outline:0;color:#e3e3e3;font-size:16px;line-height:24px;padding:8px 4px;height:40px;max-height:140px;resize:none;overflow-y:auto;font-family:inherit}
 #input::placeholder{color:#9aa0a6}
 .note{text-align:center;color:#8e918f;font-size:11px;margin-top:6px}
+.thinking-toggle{height:36px;min-width:88px;padding:0 11px;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;border:1px solid rgba(174,164,204,.28);border-radius:18px;background:rgba(125,117,150,.09);color:#b8b5c8;font-size:12px;font-weight:650;cursor:pointer;transition:all .2s}
+.thinking-toggle .think-spark{font-size:15px;line-height:1}
+.thinking-toggle.active{color:#f0e8ff;border-color:#b79aff;background:linear-gradient(110deg,rgba(145,108,220,.28),rgba(91,142,220,.2));box-shadow:0 0 0 2px rgba(168,137,255,.12),0 0 18px rgba(158,126,255,.35);animation:thinkingPulse 1.8s ease-in-out infinite}
+@keyframes thinkingPulse{0%,100%{box-shadow:0 0 0 2px rgba(168,137,255,.1),0 0 10px rgba(158,126,255,.2)}50%{box-shadow:0 0 0 3px rgba(168,137,255,.2),0 0 22px rgba(158,126,255,.5)}}
+@media(max-width:420px){.thinking-toggle{min-width:38px;width:38px;padding:0}.thinking-toggle .think-word{display:none}}
+@media(prefers-reduced-motion:reduce){.thinking-toggle.active{animation:none}}
+
 
 .vedu-thinking{display:inline-flex;align-items:center;gap:9px;padding:7px 12px;border:1px solid rgba(177,157,255,.18);border-radius:12px;background:linear-gradient(110deg,rgba(150,130,220,.07),rgba(255,255,255,.025));color:#d7caff;font-size:13px}
 .vedu-thinking-label{animation:veduThinkGlow 1.7s ease-in-out infinite}
@@ -202,6 +209,7 @@ body.vedu-light #input{color:#222}
 <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handleImageFile(event)"/>
 </div>
 <textarea id="input" rows="1" placeholder="Ask VEDU AI" onkeydown="handleKey(event)"></textarea>
+<button type="button" id="thinkingToggle" class="thinking-toggle" onclick="toggleThinkingMode()" aria-pressed="false" title="Turn on deeper thinking"><span class="think-spark">✦</span><span class="think-word">Think</span></button>
 <button type="button" id="veduDictateBtn" onclick="toggleDictation()" title="Speak to type"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
 <button class="send" id="send" type="button" onclick="(async()=>{if(!(await _checkImg()))sendMessage()})()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>
 <button class="stop-button" id="stop" type="button" onclick="stopMessage()" style="display:none" title="Stop generating"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
@@ -392,6 +400,11 @@ let requestController = null;
 function stopMessage(){ if(requestController) requestController.abort(); }
 
 let browseWeb=false;
+let thinkingMode=localStorage.getItem('veduThinkingMode')==='true';
+function updateThinkingButton(){const b=document.getElementById('thinkingToggle');if(!b)return;b.classList.toggle('active',thinkingMode);b.setAttribute('aria-pressed',String(thinkingMode));b.title=thinkingMode?'Deeper thinking is on':'Turn on deeper thinking';}
+function toggleThinkingMode(){thinkingMode=!thinkingMode;localStorage.setItem('veduThinkingMode',String(thinkingMode));updateThinkingButton();}
+document.addEventListener('DOMContentLoaded',updateThinkingButton);
+
 function setBrowseWeb(enabled){
  browseWeb=!!enabled;
  const badge=document.getElementById("browseModeBadge");
@@ -528,7 +541,7 @@ async function requestReply(){
  loading.innerHTML='<span class="vedu-thinking"><span class="vedu-thinking-label">Thinking</span><span class="vedu-thinking-dots"><i></i><i></i><i></i></span></span>';
  let reply='';
  let completed=false;
- const payload={messages:history,browseWeb,veduMemory:localStorage.getItem('veduMemory')||''};
+ const payload={messages:history,browseWeb,thinkingMode,veduMemory:localStorage.getItem('veduMemory')||''};
  const wait=(ms)=>new Promise((resolve,reject)=>{
   const timer=setTimeout(resolve,ms);
   controller.signal.addEventListener('abort',()=>{clearTimeout(timer);reject(new DOMException('Aborted','AbortError'));},{once:true});
