@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VEDU AI</title>
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}button:focus{outline:none}button:focus-visible{outline:2px solid rgba(168,199,250,.65);outline-offset:2px}
 body{margin:0;background:#16171d;color:#eceef2;font-family:Arial,sans-serif;overflow:hidden}
 .app{height:100dvh;display:flex;overflow:hidden}
 .sidebar{width:280px;max-width:86vw;background:#202020;padding:22px 18px 18px;border-right:1px solid #343434;display:flex;flex-direction:column;flex-shrink:0}
@@ -167,7 +167,7 @@ body.vedu-light #input{color:#222}
   <div class="history">Your conversations</div><div id="historyList" class="history-list"></div>
   <div class="vedu-side-bottom">
     <button class="vedu-side-chat" type="button" onclick="newChat()"><span class="vedu-side-ico"><svg viewBox="0 0 24 24"><path d="M12 20H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4"/><path d="m14 18 6-6 2 2-6 6-3 1z"/></svg></span>Chat</button>
-    <button class="vedu-side-account" type="button" onclick="document.getElementById('gemini-avatar-btn')?.click()">S</button>
+    <button class="vedu-side-account" type="button" onclick="window.veduOpenProfilePopup && window.veduOpenProfilePopup()">S</button>
   </div>
 </aside>
 <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()" aria-hidden="true"></div>
