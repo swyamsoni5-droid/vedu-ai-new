@@ -14,7 +14,9 @@ VEDU AI is a Node.js + Hono application with a browser-based chat UI, Firebase A
 1. Clone this repository.
 2. Install dependencies: `npm install`.
 3. Create a local `.env` file (never commit it) and configure:
-   - `GEMINI_API_KEY` — Gemini API key
+   - `GEMINI_API_KEY` — Gemini API key (primary provider)
+   - `OPENROUTER_API_KEY` — optional backup-provider key; enables automatic fallback when Gemini is rate-limited or unavailable
+   - `OPENROUTER_MODEL` — optional OpenRouter model override; defaults to `openrouter/auto`
    - `FIREBASE_WEB_API_KEY` — Firebase Web API key used by the backend token lookup
    - `PORT` — optional; hosting providers normally set this
 4. Start the server using the repository's Node entry point: `node index.js`.
@@ -46,7 +48,7 @@ Capacitor currently uses the hosted Render URL as its server URL. This means the
 
 ## Deployment notes
 
-Configure secrets in the hosting provider's environment settings, not in GitHub source files. At minimum, the backend needs `GEMINI_API_KEY`; configure `FIREBASE_WEB_API_KEY` as well. Never paste secret values into issues, logs, screenshots, or chat.
+Configure secrets in the hosting provider's environment settings, not in GitHub source files. The backend needs `GEMINI_API_KEY`; configure `FIREBASE_WEB_API_KEY` as well. For automatic backup when Gemini quota is exhausted, add `OPENROUTER_API_KEY` in the hosting provider's environment settings. `OPENROUTER_MODEL` is optional and defaults to `openrouter/auto`. OpenRouter usage may be billable; review its model/provider pricing and add credits or limits before enabling it. Never paste secret values into issues, logs, screenshots, or chat.
 
 ## Verification limits
 
@@ -59,6 +61,6 @@ VEDU uses `ai-router.js` to classify the latest user request and select a respon
 - General conversation uses the fast chat model.
 - Complex reasoning, study, and demanding coding tasks can use the reasoning model.
 - Current-information requests or an explicit web-search request enable Gemini Google Search grounding and append available source links.
-- Both `/api/chat` and `/api/stream` share the same router and retain model fallback behavior.
+- Both `/api/chat` and `/api/stream` share the same router. If Gemini models fail or hit quota limits, the backend can automatically fall back to OpenRouter when `OPENROUTER_API_KEY` is configured. The fallback preserves the VEDU system instructions and text/image conversation content; Google Search grounding remains Gemini-only.
 
 The router is a lightweight rule-based first stage, not an autonomous multi-agent system. Its model identifiers and Google Search availability must remain enabled for the deployed Gemini API project. Unit tests cover routing decisions; live provider behavior still requires deployment and end-to-end testing.
