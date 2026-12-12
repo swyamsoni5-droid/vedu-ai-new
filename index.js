@@ -295,16 +295,49 @@ app.post('/api/stream', async (c) => {
             }
             controller.enqueue(encoder.encode(output));
           } else {
-            const stream = await ai.models.generateContentStream({
-              model: standardChatModel,
-              contents: history,
-              config
-            });
+            const fallbackModel = standardChatModel === 'gemini-3.8-flash'
+              ? 'gemini-3.5-flash-lite'
+              : 'gemini-3.8-flash';
+            let stream;
+            let activeModel = standardChatModel;
+            try {
+              stream = await ai.models.generateContentStream({
+                model: activeModel,
+                contents: history,
+                config
+              });
+            } catch (primaryError) {
+              console.error('Primary streaming model failed (' + activeModel + '):', primaryError.message);
+              activeModel = fallbackModel;
+              stream = await ai.models.generateContentStream({
+                model: activeModel,
+                contents: history,
+                config
+              });
+            }
             let streamedText = '';
-            for await (const chunk of stream) {
-              if (chunk.text) {
-                streamedText += chunk.text;
-                controller.enqueue(encoder.encode(chunk.text));
+            try {
+              for await (const chunk of stream) {
+                if (chunk.text) {
+                  streamedText += chunk.text;
+                  controller.enqueue(encoder.encode(chunk.text));
+                }
+              }
+            } catch (streamError) {
+              // Do not switch models after partial output: that would duplicate or corrupt the answer.
+              if (streamedText.trim()) throw streamError;
+              console.error('Streaming model failed before producing text (' + activeModel + '):', streamError.message);
+              const retryModel = activeModel === standardChatModel ? fallbackModel : standardChatModel;
+              const retryStream = await ai.models.generateContentStream({
+                model: retryModel,
+                contents: history,
+                config
+              });
+              for await (const chunk of retryStream) {
+                if (chunk.text) {
+                  streamedText += chunk.text;
+                  controller.enqueue(encoder.encode(chunk.text));
+                }
               }
             }
             // Some model responses can finish without emitting text chunks.
