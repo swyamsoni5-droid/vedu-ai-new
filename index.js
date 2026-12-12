@@ -268,8 +268,29 @@ app.post('/api/stream', async (c) => {
               contents: history,
               config
             });
+            let streamedText = '';
             for await (const chunk of stream) {
-              if (chunk.text) controller.enqueue(encoder.encode(chunk.text));
+              if (chunk.text) {
+                streamedText += chunk.text;
+                controller.enqueue(encoder.encode(chunk.text));
+              }
+            }
+            // Some model responses can finish without emitting text chunks.
+            // Retry once with non-streaming generation instead of returning an empty reply.
+            if (!streamedText.trim()) {
+              const fallback = await ai.models.generateContent({
+                model: 'gemini-3.5-flash-lite',
+                contents: history,
+                config
+              });
+              const fallbackText = String(fallback.text || '').trim();
+              if (fallbackText) {
+                controller.enqueue(encoder.encode(fallbackText));
+              } else {
+                const candidate = fallback.candidates && fallback.candidates[0];
+                const reason = candidate && candidate.finishReason ? String(candidate.finishReason) : 'unknown';
+                controller.enqueue(encoder.encode('Is baar AI se text response nahi mila (finish reason: ' + reason + '). Kripya dobara try karein.'));
+              }
             }
           }
           controller.close();
