@@ -421,7 +421,7 @@ function renderBotMarkdown(div,text){
   if(/^>\s?/.test(trim)){flush();const q=document.createElement('blockquote');renderInlineMarkdown(q,trim.replace(/^>\s?/,''));div.appendChild(q);i++;continue}
   if(/^[-*+]\s+/.test(trim)||/^\d+[.)]\s+/.test(trim)){
    flush();const ordered=/^\d+[.)]\s+/.test(trim),list=document.createElement(ordered?'ol':'ul');
-   while(i<lines.length){const item=lines[i].trim(),m=ordered?item.match(/^\d+[.)]\s+(.+)$/):item.match(/^[-*+]\s+(.+)$/);if(!m)break;const li=document.createElement('li');renderInlineMarkdown(li,m[1]);list.appendChild(li);i++}
+   while(i<lines.length){if(!lines[i].trim()&&i+1<lines.length){const next=lines[i+1].trim(),nextMatch=ordered?/^\d+[.)]\s+(.+)$/.test(next):/^[-*+]\s+(.+)$/.test(next);if(nextMatch){i++;continue}}const item=lines[i].trim(),m=ordered?item.match(/^\d+[.)]\s+(.+)$/):item.match(/^[-*+]\s+(.+)$/);if(!m)break;const li=document.createElement('li');renderInlineMarkdown(li,m[1]);list.appendChild(li);i++}
    div.appendChild(list);continue;
   }
   paragraph.push(trim);i++;
