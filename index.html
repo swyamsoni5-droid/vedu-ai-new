@@ -778,9 +778,9 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
   }
   function safeCloudChat(item) {
     const copy = { id: String(item.id), title: String(item.title || 'New chat').slice(0, 120), updatedAt: Number(item.updatedAt || Date.now()) };
-    copy.messages = (Array.isArray(item.messages) ? item.messages : []).map((m) => {
-      const out = { role: m.role === 'model' ? 'model' : 'user', text: String(m.text || '').slice(0, 120000) };
-      if (m.document && m.document.text) out.document = { name: String(m.document.name || 'Document').slice(0, 160), mimeType: String(m.document.mimeType || 'text/plain'), text: String(m.document.text).slice(0, 120000) };
+    copy.messages = (Array.isArray(item.messages) ? item.messages : []).slice(-30).map((m) => {
+      const out = { role: m.role === 'model' ? 'model' : 'user', text: String(m.text || '').slice(0, 16000) };
+      if (m.document && m.document.text) out.document = { name: String(m.document.name || 'Document').slice(0, 160), mimeType: String(m.document.mimeType || 'text/plain'), text: String(m.document.text).slice(0, 100000) };
       if (m.image && m.image.name) out.image = { name: String(m.image.name).slice(0, 160), unavailable: true };
       return out;
     });
