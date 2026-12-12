@@ -238,6 +238,8 @@ app.post('/api/stream', async (c) => {
         try {
           const latestQuestion = String(messages[messages.length - 1].text || '');
           const isStudyMode = /Act as VEDU Study Mode/i.test(latestQuestion);
+          const advancedTask = /\b(analy[sz]e|reason|compare|debug|architecture|strategy|step[- ]by[- ]step|derive|prove|complex|detailed|deep dive|code review|refactor|explain why)\b/i.test(latestQuestion);
+          const standardChatModel = advancedTask ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite';
           const shouldBrowseWeb = !!body.browseWeb || /\b(latest|latest news|today|current|live|breaking|weather|forecast|score|price|rate|market|result|2026)\b|aaj|abhi|taaza|taaza khabar|khabar|mausam|bhav|daam|rate|nateeja/i.test(latestQuestion);
           if (isStudyMode) {
             // Study requests use a direct response path instead of streaming.
@@ -280,7 +282,7 @@ app.post('/api/stream', async (c) => {
             controller.enqueue(encoder.encode(output));
           } else {
             const stream = await ai.models.generateContentStream({
-              model: 'gemini-3.5-flash-lite',
+              model: standardChatModel,
               contents: history,
               config
             });
@@ -295,7 +297,7 @@ app.post('/api/stream', async (c) => {
             // Retry once with non-streaming generation instead of returning an empty reply.
             if (!streamedText.trim()) {
               const fallback = await ai.models.generateContent({
-                model: 'gemini-3.5-flash-lite',
+                model: standardChatModel,
                 contents: history,
                 config
               });
