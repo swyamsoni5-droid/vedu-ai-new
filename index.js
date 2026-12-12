@@ -100,6 +100,26 @@ async function getAI(key) {
   }
   return aiClients.get(selectedKey);
 }
+async function withGeminiKeyRotation(operation, taskLabel) {
+  let lastError;
+  const ordered = getGeminiKeyOrder();
+  const now = Date.now();
+  const available = ordered.filter((key) => (keyCooldowns.get(key) || 0) <= now);
+  if (!available.length) throw new Error('All Gemini API keys are cooling down after quota or rate-limit errors. Please retry later.');
+  for (const key of available) {
+    try {
+      const ai = await getAI(key);
+      return await operation(ai);
+    } catch (error) {
+      lastError = error;
+      if (!isRetryableGeminiError(error)) throw error;
+      cooldownGeminiKey(key, error);
+      console.warn('Gemini key rotated for ' + taskLabel + ':', getGeminiErrorDetails(error).message);
+    }
+  }
+  throw lastError || new Error('All configured Gemini API keys are temporarily unavailable');
+}
+
 async function generateContentWithRotation(model, contents, config) {
   let lastError;
   const ordered = getGeminiKeyOrder();
@@ -200,9 +220,7 @@ async function generateWithOpenRouter(history, systemInstruction) {
 
 app.post('/api/live-token', async (c) => {
   try {
-    const liveAI = await getAI();
-
-    const token = await liveAI.authTokens.create({
+    const token = await withGeminiKeyRotation((liveAI) => liveAI.authTokens.create({
       config: {
         uses: 1,
         expireTime: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
@@ -217,7 +235,7 @@ app.post('/api/live-token', async (c) => {
           }
         }
       }
-    });
+    }), 'live token');
 
     return c.json({ token: token.name, model: 'gemini-3.1-flash-live-preview' });
   } catch (error) {
@@ -238,11 +256,10 @@ app.post('/api/image', async (c) => {
       return c.json({ error: 'Prompt too long' }, 400);
     }
 
-    const ai = await getAI();
-    const result = await ai.interactions.create({
+    const result = await withGeminiKeyRotation((ai) => ai.interactions.create({
       model: 'gemini-3.1-flash-image',
       input: prompt
-    });
+    }), 'image generation');
 
     const image = result.output_image;
 
