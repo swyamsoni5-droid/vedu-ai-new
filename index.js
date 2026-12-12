@@ -196,22 +196,36 @@ app.post('/api/chat', async (c) => {
     const history = buildGeminiHistory(messages);
     const ai = await getAI();
 
-    const response = await aiClient.models.generateContent({
-      model: body.thinkingMode ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite',
-      contents: history,
-      config: {
-        systemInstruction: VEDU_SYSTEM_PROMPT + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '') + (typeof body.veduMemory === 'string' && body.veduMemory.trim() ? '\n\nUser-approved VEDU Memory (use only when relevant; do not assume it is always current):\n' + body.veduMemory.slice(0, 5000) : '')
+    const config = {
+      systemInstruction: VEDU_SYSTEM_PROMPT + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '') + (typeof body.veduMemory === 'string' && body.veduMemory.trim() ? '\n\nUser-approved VEDU Memory (use only when relevant; do not assume it is always current):\n' + body.veduMemory.slice(0, 5000) : '')
+    };
+    const preferredModel = body.thinkingMode ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite';
+    const fallbackModels = preferredModel === 'gemini-3.8-flash'
+      ? ['gemini-3.5-flash-lite']
+      : ['gemini-3.8-flash'];
+    let response = null;
+    let lastModelError = null;
+    for (const model of [preferredModel, ...fallbackModels]) {
+      try {
+        response = await ai.models.generateContent({ model, contents: history, config });
+        if (response && response.text) break;
+        lastModelError = new Error('Model returned an empty response: ' + model);
+      } catch (modelError) {
+        lastModelError = modelError;
+        console.error('Gemini model failed (' + model + '):', modelError.message);
       }
-    });
+    }
+    if (!response || !response.text) {
+      throw lastModelError || new Error('No text response from Gemini models');
+    }
 
-    return c.json({
-      reply: response.text || 'No response received.'
-    });
+    return c.json({ reply: response.text });
 
   } catch (error) {
-    console.error('Gemini error:', error.message);
+    const detail = String(error && error.message || 'Unknown Gemini API error').slice(0, 500);
+    console.error('Gemini error:', detail);
     return c.json({
-      error: 'VEDU AI could not respond. Please check API key, internet and model access.'
+      error: 'Gemini API error: ' + detail
     }, 500);
   }
 });
