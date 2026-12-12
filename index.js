@@ -5,6 +5,7 @@ const { serve } = require('@hono/node-server');
 const { readFile } = require('node:fs/promises');
 
 const app = new Hono();
+const FIREBASE_WEB_API_KEY = process.env.FIREBASE_WEB_API_KEY || 'AIzaSyD7lRXYTxg1kax1SA23qtSgD2B8YySOQOs';
 
 // Security headers, authenticated API access, payload limits and per-user rate limiting.
 const apiRateWindows = new Map();
@@ -28,7 +29,7 @@ app.use('/api/*', async (c, next) => {
   if (!idToken) return c.json({ error: 'Unauthorized: Login required' }, 401);
 
   try {
-    const verify = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + process.env.FIREBASE_WEB_API_KEY, {
+    const verify = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + FIREBASE_WEB_API_KEY, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idToken })
@@ -40,6 +41,11 @@ app.use('/api/*', async (c, next) => {
     const user = data.users[0];
     c.set('user', user);
     const now = Date.now();
+    if (apiRateWindows.size > 5000) {
+      for (const [rateKey, state] of apiRateWindows) {
+        if (now - state.startedAt > 120_000) apiRateWindows.delete(rateKey);
+      }
+    }
     const key = String(user.localId || user.email || 'authenticated-user');
     let windowState = apiRateWindows.get(key);
     if (!windowState || now - windowState.startedAt >= 60_000) {
