@@ -681,7 +681,7 @@ async function requestReply(){
   sendButton.disabled=false;
   sendButton.style.display='flex';
   document.getElementById('stop').style.display='none';
-  chat.scrollTop=chat.scrollHeight;
+  scrollMessagesToBottom();
  }
 }
 
