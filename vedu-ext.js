@@ -170,6 +170,25 @@
     body.vedu-bubble-classic .msg.user{border-radius:18px 18px 5px 18px!important;background:linear-gradient(135deg,#6e679645,#435b8f33)!important;border:1px solid #aea1e22b!important}
     body.vedu-light .vedu-settings-intro{background:linear-gradient(110deg,#eee8ff,#eaf2ff)!important}body.vedu-light .vedu-settings-intro b,body.vedu-light .vedu-setting-switch{color:#29263b!important}body.vedu-light .vedu-setting-caption,body.vedu-light .vedu-setting-switch small{color:#6e6a80!important}body.vedu-light .vedu-setting-group{border-color:#e8e3f0!important}
     @media(max-width:650px){.vedu-premium-panel{width:calc(100vw - 16px)!important;max-height:91dvh!important;padding:16px!important;border-radius:23px 23px 14px 14px!important}.vedu-premium-head{top:-16px!important}.vedu-setting-group{padding:12px 0!important}}
+
+    /* Final interaction fixes: palette propagation, clean switches, right-aligned header tools */
+    .top .topname{flex:1 1 auto!important;min-width:0!important;margin-left:12px!important}
+    .vedu-top-actions{margin-left:auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;flex:0 0 auto!important}
+    #vedu-header-tools{margin-left:auto!important;order:5!important;flex:0 0 auto!important}
+    #vedu-header-more{width:42px!important;height:42px!important;min-width:42px!important;margin-left:8px!important;border-radius:15px!important}
+    .vedu-setting-switch{min-height:54px!important;cursor:pointer!important}
+    .vedu-setting-switch input[type="checkbox"]{appearance:none!important;-webkit-appearance:none!important;display:block!important;position:relative!important;box-sizing:border-box!important;width:48px!important;height:27px!important;min-width:48px!important;min-height:27px!important;max-width:48px!important;max-height:27px!important;padding:0!important;margin:0 2px 0 12px!important;border-radius:999px!important;border:1px solid #666a80!important;background:#42465a!important;accent-color:transparent!important;box-shadow:inset 0 1px 3px #0005!important;cursor:pointer!important;flex:0 0 48px!important;transition:background .2s,border-color .2s!important}
+    .vedu-setting-switch input[type="checkbox"]::before{content:""!important;position:absolute!important;display:block!important;left:3px!important;top:3px!important;width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important;border-radius:50%!important;background:#f7f6ff!important;box-shadow:0 1px 4px #0006!important;transform:none!important;transition:transform .2s!important}
+    .vedu-setting-switch input[type="checkbox"]:checked{background:linear-gradient(100deg,#8e72dc,#699ce0)!important;border-color:#b7a1ff!important;box-shadow:0 0 14px rgba(151,120,235,.3)!important}
+    .vedu-setting-switch input[type="checkbox"]:checked::before{transform:translateX(21px)!important}
+    :root{--vedu-accent:#a78bfa;--vedu-accent-soft:rgba(167,139,250,.16)}
+    .vedu-setting-option[aria-pressed="true"]{background:linear-gradient(125deg,color-mix(in srgb,var(--vedu-accent) 38%,#242538),color-mix(in srgb,var(--vedu-accent) 18%,#1c2030))!important;border-color:var(--vedu-accent)!important;box-shadow:0 0 0 2px var(--vedu-accent-soft),0 0 20px var(--vedu-accent-soft)!important}
+    .vedu-setting-title{color:var(--vedu-accent)!important}
+    .vedu-premium-panel .vedu-memory-save{background:linear-gradient(110deg,var(--vedu-accent),color-mix(in srgb,var(--vedu-accent) 55%,#659ee8))!important;color:#171725!important}
+    .top .vedu-top-settings,#vedu-header-more{border-color:color-mix(in srgb,var(--vedu-accent) 48%,transparent)!important}
+    .top .vedu-top-settings{background:linear-gradient(145deg,var(--vedu-accent-soft),rgba(57,66,112,.16))!important}
+    body.vedu-reduce-motion .vedu-setting-switch input,body.vedu-reduce-motion .vedu-setting-switch input::before{transition:none!important}
+
     /* Premium visual refresh: presentation only */
     :root{--v-line:rgba(180,163,255,.22)}
     body{background:radial-gradient(ellipse at 50% -18%,rgba(111,84,190,.16),transparent 48%),#14151c!important;color:#eef0f8}
