@@ -75,7 +75,7 @@ let nextKeyIndex = 0;
 function getGeminiErrorDetails(error) {
   const message = String(error && error.message || error || 'Unknown Gemini error');
   const status = Number(error && (error.status || error.code || (error.response && error.response.status))) || 0;
-  const match = message.match(/\\b(429|500|502|503|504)\\b/);
+  const match = message.match(/\b(429|500|502|503|504)\b/);
   return { message, status: status || (match ? Number(match[1]) : 0) };
 }
 function isRetryableGeminiError(error) {
