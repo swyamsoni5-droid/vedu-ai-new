@@ -327,6 +327,7 @@ app.post('/api/stream', async (c) => {
           }
           controller.close();
         } catch (error) {
+          console.error('Gemini stream generation error:', error && error.message ? error.message : error);
           controller.error(error);
         }
       }
