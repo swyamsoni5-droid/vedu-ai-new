@@ -190,12 +190,12 @@ app.post('/api/stream', async (c) => {
             const grounding = getGroundingSources(response);
             if (grounding.sources.length) {
               output += '\n\n**Sources**\n' + grounding.sources.map((source) =>
-                '- [' + String(source.title || source.domain || 'Source').replace(/[\\[\\]]/g, '') + '](' + source.uri + ')'
+                '- [' + String(source.title || source.domain || 'Source').replace(/[\[\]]/g, '') + '](' + source.uri + ')'
               ).join('\n');
             }
             if (grounding.queries.length) {
               output += '\n\n**Search suggestions**\n' + grounding.queries.map((query) =>
-                '- [' + query.replace(/[\\[\\]]/g, '') + '](https://www.google.com/search?q=' + encodeURIComponent(query) + ')'
+                '- [' + query.replace(/[\[\]]/g, '') + '](https://www.google.com/search?q=' + encodeURIComponent(query) + ')'
               ).join('\n');
             }
             controller.enqueue(encoder.encode(output));
