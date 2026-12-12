@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths:
       - 'index.js'
+      - 'index.html'
+      - 'firestore.rules'
+      - 'firebase.json'
+      - 'README.md'
+      - '.gitignore'
       - 'vedu-ext.js'
       - 'package.json'
       - 'capacitor.config.ts'
