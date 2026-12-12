@@ -533,7 +533,7 @@ async function requestReply(){
     result=await fetch('/api/stream',{
      method:'POST',
      headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({messages:history,browseWeb}),
+     body:JSON.stringify({messages:history,browseWeb,veduMemory:localStorage.getItem('veduMemory')||''}),
      signal:requestController.signal
     });
     if(!result.ok){
@@ -756,7 +756,7 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getFirestore, collection, doc, getDocs, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyD7lRXYTxg1kax1SA23qtSgD2B8YySOQOs",
@@ -798,6 +798,42 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
     try { await deleteDoc(doc(db, 'users', cloudUser.uid, 'chats', String(id))); }
     catch (e) { console.warn('VEDU cloud delete:', e); setCloudStatus('Cloud delete failed · check connection', false); }
   };
+
+  async function syncCloudMemory() {
+    if (!cloudUser) return;
+    try {
+      const ref = doc(db, 'users', cloudUser.uid, 'profile', 'memory');
+      const snap = await getDoc(ref);
+      const localText = localStorage.getItem('veduMemory') || '';
+      const localTime = Number(localStorage.getItem('veduMemoryUpdatedAt') || 0);
+      if (snap.exists()) {
+        const remote = snap.data();
+        if (localTime > Number(remote.updatedAt || 0)) {
+          await setDoc(ref, { text: localText.slice(0, 5000), updatedAt: localTime });
+        } else {
+          localStorage.setItem('veduMemory', String(remote.text || '').slice(0, 5000));
+          localStorage.setItem('veduMemoryUpdatedAt', String(remote.updatedAt || Date.now()));
+        }
+      } else if (localText.trim()) {
+        await setDoc(ref, { text: localText.slice(0, 5000), updatedAt: localTime || Date.now() });
+      }
+    } catch (e) { console.warn('VEDU cloud memory sync:', e); }
+  }
+  window.veduCloudSaveMemory = async (value) => {
+    const text = String(value || '').slice(0, 5000);
+    const updatedAt = Date.now();
+    localStorage.setItem('veduMemory', text);
+    localStorage.setItem('veduMemoryUpdatedAt', String(updatedAt));
+    if (!cloudUser) return;
+    try {
+      await setDoc(doc(db, 'users', cloudUser.uid, 'profile', 'memory'), { text, updatedAt });
+      setCloudStatus('Cloud sync is on · memory saved', true);
+    } catch (e) {
+      console.warn('VEDU memory save:', e);
+      setCloudStatus('Memory saved locally · cloud sync needs Firestore rules', false);
+    }
+  };
+
   async function syncCloudChats() {
     if (!cloudUser || cloudSyncBusy) return;
     cloudSyncBusy = true;
@@ -896,6 +932,7 @@ document.addEventListener("click",e=>{let s=document.getElementById("sidebar");i
       cloudUser = user;
       overlay.style.display = 'none';
       await syncCloudChats();
+      await syncCloudMemory();
     } else {
       cloudUser = null;
       currentToken = '';
@@ -1032,6 +1069,6 @@ function veduOpenSecurityCenter(){
 function veduSetTheme(theme){if(theme==='system'){document.body.classList.remove('vedu-light');localStorage.removeItem('veduTheme')}else{document.body.classList.toggle('vedu-light',theme==='light');localStorage.setItem('veduTheme',theme)}document.getElementById('vedu-side-modal').classList.remove('open')}
 (function(){if(localStorage.getItem('veduTheme')==='light')document.body.classList.add('vedu-light')})();
 </script>
-<script src="/vedu-ext.js?v=11"></script>
+<script src="/vedu-ext.js?v=12"></script>
 </body>
 </html>
