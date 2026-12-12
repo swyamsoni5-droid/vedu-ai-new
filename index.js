@@ -3,6 +3,7 @@ require('dotenv').config();
 const { Hono } = require('hono');
 const { serve } = require('@hono/node-server');
 const { readFile } = require('node:fs/promises');
+const { routeRequest } = require('./ai-router');
 
 const app = new Hono();
 const FIREBASE_WEB_API_KEY = process.env.FIREBASE_WEB_API_KEY || 'AIzaSyD7lRXYTxg1kax1SA23qtSgD2B8YySOQOs';
@@ -196,10 +197,15 @@ app.post('/api/chat', async (c) => {
     const history = buildGeminiHistory(messages);
     const ai = await getAI();
 
+    const route = routeRequest(messages, body);
     const config = {
-      systemInstruction: VEDU_SYSTEM_PROMPT + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '') + (typeof body.veduMemory === 'string' && body.veduMemory.trim() ? '\n\nUser-approved VEDU Memory (use only when relevant; do not assume it is always current):\n' + body.veduMemory.slice(0, 5000) : '')
+      systemInstruction: VEDU_SYSTEM_PROMPT +
+        '\n\n' + route.instruction +
+        (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '') +
+        (typeof body.veduMemory === 'string' && body.veduMemory.trim() ? '\n\nUser-approved VEDU Memory (use only when relevant; do not assume it is always current):\n' + body.veduMemory.slice(0, 5000) : ''),
+      ...(route.useSearch ? { tools: [{ googleSearch: {} }] } : {})
     };
-    const preferredModel = body.thinkingMode ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite';
+    const preferredModel = route.model;
     const fallbackModels = preferredModel === 'gemini-3.8-flash'
       ? ['gemini-3.5-flash-lite']
       : ['gemini-3.8-flash'];
@@ -218,8 +224,17 @@ app.post('/api/chat', async (c) => {
     if (!response || !response.text) {
       throw lastModelError || new Error('No text response from Gemini models');
     }
+    let reply = response.text;
+    if (route.useSearch) {
+      const grounding = getGroundingSources(response);
+      if (grounding.sources.length) {
+        reply += '\n\n**Sources**\n' + grounding.sources.map((source) =>
+          '- [' + String(source.title || source.domain || 'Source').replace(/[\[\]]/g, '') + '](' + source.uri + ')'
+        ).join('\n');
+      }
+    }
 
-    return c.json({ reply: response.text });
+    return c.json({ reply, route: { task: route.task, model: preferredModel, webSearch: route.useSearch } });
 
   } catch (error) {
     const detail = String(error && error.message || 'Unknown Gemini API error').slice(0, 500);
@@ -242,8 +257,12 @@ app.post('/api/stream', async (c) => {
     const history = buildGeminiHistory(messages);
     const ai = await getAI();
 
+    const route = routeRequest(messages, body);
     const config = {
-      systemInstruction: VEDU_SYSTEM_PROMPT + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '') + (typeof body.veduMemory === 'string' && body.veduMemory.trim() ? '\n\nUser-approved VEDU Memory (use only when relevant; do not assume it is always current):\n' + body.veduMemory.slice(0, 5000) : '')
+      systemInstruction: VEDU_SYSTEM_PROMPT +
+        '\n\n' + route.instruction +
+        (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '') +
+        (typeof body.veduMemory === 'string' && body.veduMemory.trim() ? '\n\nUser-approved VEDU Memory (use only when relevant; do not assume it is always current):\n' + body.veduMemory.slice(0, 5000) : '')
     };
 
     const encoder = new TextEncoder();
@@ -251,15 +270,14 @@ app.post('/api/stream', async (c) => {
       async start(controller) {
         try {
           const latestQuestion = String(messages[messages.length - 1].text || '');
-          const isStudyMode = /Act as VEDU Study Mode/i.test(latestQuestion);
-          const advancedTask = /\b(analy[sz]e|reason|compare|debug|architecture|strategy|step[- ]by[- ]step|derive|prove|complex|detailed|deep dive|code review|refactor|explain why)\b/i.test(latestQuestion);
-          const standardChatModel = body.thinkingMode ? 'gemini-3.8-flash' : (advancedTask ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite');
-          const shouldBrowseWeb = !!body.browseWeb || /\b(latest|latest news|today|current|live|breaking|weather|forecast|score|price|rate|market|result|2026)\b|aaj|abhi|taaza|taaza khabar|khabar|mausam|bhav|daam|rate|nateeja/i.test(latestQuestion);
+          const isStudyMode = route.task === 'study';
+          const standardChatModel = route.model;
+          const shouldBrowseWeb = route.useSearch;
           if (isStudyMode) {
             // Study requests use a direct response path instead of streaming.
             // This avoids an empty stream being shown as "No response received".
             const response = await ai.models.generateContent({
-              model: 'gemini-3.8-flash',
+              model: standardChatModel,
               contents: history,
               config
             });
@@ -272,7 +290,7 @@ app.post('/api/stream', async (c) => {
             controller.enqueue(encoder.encode(output));
           } else if (shouldBrowseWeb) {
             const response = await ai.models.generateContent({
-              model: 'gemini-3.8-flash',
+              model: standardChatModel,
               contents: history,
               config: { ...config, tools: [{ googleSearch: {} }] }
             });
