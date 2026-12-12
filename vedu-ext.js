@@ -132,7 +132,7 @@
       cursor: pointer !important;
     }
     #vedu-s-popup {
-      position: fixed; bottom: 76px; left: 16px; width: 250px; z-index: 10000;
+      position: fixed; bottom: 76px; left: 16px; width: 250px; z-index: 100960;
       background: #1a1d2e; border: 1px solid rgba(167, 139, 250, 0.45);
       border-radius: 16px; padding: 14px; color: #f1f3f9;
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8); font-size: 13px;
