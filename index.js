@@ -197,7 +197,7 @@ app.post('/api/chat', async (c) => {
     const ai = await getAI();
 
     const response = await aiClient.models.generateContent({
-      model: 'gemini-3.5-flash-lite',
+      model: body.thinkingMode ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite',
       contents: history,
       config: {
         systemInstruction: VEDU_SYSTEM_PROMPT + (typeof body.veduPrefix === 'string' && body.veduPrefix.trim() ? '\n\n' + body.veduPrefix.slice(0, 5000) : '') + (typeof body.veduMemory === 'string' && body.veduMemory.trim() ? '\n\nUser-approved VEDU Memory (use only when relevant; do not assume it is always current):\n' + body.veduMemory.slice(0, 5000) : '')
@@ -239,7 +239,7 @@ app.post('/api/stream', async (c) => {
           const latestQuestion = String(messages[messages.length - 1].text || '');
           const isStudyMode = /Act as VEDU Study Mode/i.test(latestQuestion);
           const advancedTask = /\b(analy[sz]e|reason|compare|debug|architecture|strategy|step[- ]by[- ]step|derive|prove|complex|detailed|deep dive|code review|refactor|explain why)\b/i.test(latestQuestion);
-          const standardChatModel = advancedTask ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite';
+          const standardChatModel = body.thinkingMode ? 'gemini-3.8-flash' : (advancedTask ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite');
           const shouldBrowseWeb = !!body.browseWeb || /\b(latest|latest news|today|current|live|breaking|weather|forecast|score|price|rate|market|result|2026)\b|aaj|abhi|taaza|taaza khabar|khabar|mausam|bhav|daam|rate|nateeja/i.test(latestQuestion);
           if (isStudyMode) {
             // Study requests use a direct response path instead of streaming.
