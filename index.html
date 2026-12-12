@@ -523,53 +523,92 @@ async function requestReply(){
  sendButton.style.display='none';
  document.getElementById('stop').style.display='flex';
  requestController=new AbortController();
+ const controller=requestController;
  const loading=addMessage('','bot typing');
  loading.innerHTML='<span class="vedu-thinking"><span class="vedu-thinking-label">Thinking</span><span class="vedu-thinking-dots"><i></i><i></i><i></i></span></span>';
  let reply='';
+ let completed=false;
+ const payload={messages:history,browseWeb,veduMemory:localStorage.getItem('veduMemory')||''};
+ const wait=(ms)=>new Promise((resolve,reject)=>{
+  const timer=setTimeout(resolve,ms);
+  controller.signal.addEventListener('abort',()=>{clearTimeout(timer);reject(new DOMException('Aborted','AbortError'));},{once:true});
+ });
  try{
-  let result=null;
-  for(let attempt=0;attempt<2;attempt++){
+  for(let attempt=0;attempt<3&&!completed;attempt++){
+   reply='';
    try{
-    result=await fetch('/api/stream',{
+    loading.textContent=attempt===0?'':'Connection issue. Retrying… ('+(attempt+1)+'/3)';
+    const result=await fetch('/api/stream',{
      method:'POST',
      headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({messages:history,browseWeb,veduMemory:localStorage.getItem('veduMemory')||''}),
-     signal:requestController.signal
+     body:JSON.stringify(payload),
+     signal:controller.signal
     });
     if(!result.ok){
      const detail=await result.text().catch(()=> '');
-     const err=new Error('Request failed: '+result.status+(detail?' · '+detail.slice(0,180):''));
-     err.retryable=result.status===429||result.status>=500;
+     const err=new Error('Server error '+result.status+(detail?' · '+detail.slice(0,140):''));
+     err.retryable=result.status===408||result.status===429||result.status>=500;
      throw err;
     }
-    break;
+    if(!result.body)throw new Error('Streaming response unavailable');
+    const reader=result.body.getReader();
+    const decoder=new TextDecoder();
+    loading.textContent='';
+    while(true){
+     const part=await reader.read();
+     if(part.done)break;
+     reply+=decoder.decode(part.value,{stream:true});
+     loading.textContent=reply;
+     chat.scrollTop=chat.scrollHeight;
+    }
+    reply+=decoder.decode();
+    if(!reply.trim())throw new Error('Empty response received');
+    completed=true;
    }catch(err){
-    if(err.name==='AbortError'||attempt===1||reply||err.retryable===false)throw err;
-    loading.textContent='Connection issue. Retrying…';
-    await new Promise(resolve=>setTimeout(resolve,700));
+    if(err.name==='AbortError')throw err;
+    if(attempt<2&&err.retryable!==false){
+     loading.textContent='Connection issue. Retrying…';
+     await wait(800*(attempt+1));
+     continue;
+    }
+    throw err;
    }
   }
-  const reader=result.body.getReader();
-  const decoder=new TextDecoder();
-  loading.textContent='';
-  while(true){
-   const part=await reader.read();
-   if(part.done)break;
-   reply+=decoder.decode(part.value,{stream:true});
-   loading.textContent=reply;
-   chat.scrollTop=chat.scrollHeight;
-  }
-  reply+=decoder.decode();
+  if(!completed)throw new Error('Could not complete the response');
   loading.classList.remove('typing');
-  loading.textContent=reply||'No response received.';
+  loading.textContent=reply;
   history.push({role:'model',text:reply});
   saveCurrentChat();
   responseActions(loading,reply);
  }catch(error){
   loading.classList.remove('typing');
-  loading.textContent=error.name==='AbortError'?(reply||'Generation stopped.'):'Sorry, '+error.message;
+  if(error.name==='AbortError'){
+   loading.textContent=reply||'Generation stopped.';
+  }else{
+   // Last-resort non-streaming request helps recover from broken stream connections.
+   try{
+    loading.textContent='Recovering connection…';
+    const fallback=await fetch('/api/chat',{
+     method:'POST',
+     headers:{'Content-Type':'application/json'},
+     body:JSON.stringify(payload),
+     signal:controller.signal
+    });
+    const data=await fallback.json().catch(()=>({}));
+    if(!fallback.ok)throw new Error(data.error||('Server error '+fallback.status));
+    const recovered=String(data.reply||'').trim();
+    if(!recovered)throw new Error('Empty fallback response');
+    reply=recovered;
+    loading.textContent=reply;
+    history.push({role:'model',text:reply});
+    saveCurrentChat();
+    responseActions(loading,reply);
+   }catch(recoveryError){
+    loading.textContent=recoveryError.name==='AbortError'?'Generation stopped.':'Connection problem: '+recoveryError.message+'. Please try again.';
+   }
+  }
  }finally{
-  requestController=null;
+  if(requestController===controller)requestController=null;
   sendButton.disabled=false;
   sendButton.style.display='flex';
   document.getElementById('stop').style.display='none';
