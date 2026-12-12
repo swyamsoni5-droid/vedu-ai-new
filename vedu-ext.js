@@ -412,7 +412,7 @@
     function addModal(){
       if(document.getElementById('vedu-premium-modal'))return;
       const m=document.createElement('div');m.id='vedu-premium-modal';m.className='vedu-premium-modal';
-      m.innerHTML='<section class="vedu-premium-panel" role="dialog" aria-modal="true" aria-labelledby="vedu-premium-title"><div class="vedu-premium-head"><h2 id="vedu-premium-title">VEDU Settings</h2><button class="vedu-premium-close" type="button" aria-label="Close">×</button></div><div id="vedu-premium-content"></div><div class="vedu-premium-foot">Preferences are saved on this browser. Chat history and projects are still stored locally and are not cloud-synced.</div></section>';
+      m.innerHTML='<section class="vedu-premium-panel" role="dialog" aria-modal="true" aria-labelledby="vedu-premium-title"><div class="vedu-premium-head"><h2 id="vedu-premium-title">VEDU Settings</h2><button class="vedu-premium-close" type="button" aria-label="Close">×</button></div><div id="vedu-premium-content"></div><div class="vedu-premium-foot">Preferences stay on this browser. <span id="vedu-cloud-status">Sign in to enable cloud sync</span>. Cloud chat sync needs Firestore enabled and the VEDU rules published.</div></section>';
       m.addEventListener('click',e=>{if(e.target===m||e.target.closest('.vedu-premium-close'))m.classList.remove('open')});
       document.addEventListener('keydown',e=>{if(e.key==='Escape')m.classList.remove('open')});
       document.body.appendChild(m);
