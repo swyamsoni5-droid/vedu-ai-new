@@ -539,7 +539,10 @@ async function requestReply(){
  requestController=new AbortController();
  const controller=requestController;
  const loading=addMessage('','bot typing');
- loading.innerHTML='<span class="vedu-thinking"><span class="vedu-thinking-label">Thinking</span><span class="vedu-thinking-dots"><i></i><i></i><i></i></span></span>';
+ const showThinking=(label='Thinking')=>{
+  loading.innerHTML='<span class="vedu-thinking"><span class="vedu-thinking-label">'+label+'</span><span class="vedu-thinking-dots"><i></i><i></i><i></i></span></span>';
+ };
+ showThinking();
  let reply='';
  let completed=false;
  const payload={messages:history,browseWeb,thinkingMode,veduMemory:localStorage.getItem('veduMemory')||''};
@@ -551,7 +554,8 @@ async function requestReply(){
   for(let attempt=0;attempt<3&&!completed;attempt++){
    reply='';
    try{
-    loading.textContent=attempt===0?'':'Connection issue. Retrying… ('+(attempt+1)+'/3)';
+    if(attempt===0)showThinking();
+    else showThinking('Reconnecting…');
     const result=await fetch('/api/stream',{
      method:'POST',
      headers:{'Content-Type':'application/json'},
@@ -567,15 +571,24 @@ async function requestReply(){
     if(!result.body)throw new Error('Streaming response unavailable');
     const reader=result.body.getReader();
     const decoder=new TextDecoder();
-    loading.textContent='';
+    let responseStarted=false;
     while(true){
      const part=await reader.read();
      if(part.done)break;
-     reply+=decoder.decode(part.value,{stream:true});
-     loading.textContent=reply;
-     chat.scrollTop=chat.scrollHeight;
+     const chunk=decoder.decode(part.value,{stream:true});
+     if(chunk){
+      if(!responseStarted){responseStarted=true;loading.textContent='';}
+      reply+=chunk;
+      loading.textContent=reply;
+      chat.scrollTop=chat.scrollHeight;
+     }
     }
-    reply+=decoder.decode();
+    const finalChunk=decoder.decode();
+    if(finalChunk){
+     if(!responseStarted)loading.textContent='';
+     reply+=finalChunk;
+     loading.textContent=reply;
+    }
     if(!reply.trim())throw new Error('Empty response received');
     completed=true;
    }catch(err){
@@ -601,7 +614,7 @@ async function requestReply(){
   }else{
    // Last-resort non-streaming request helps recover from broken stream connections.
    try{
-    loading.textContent='Recovering connection…';
+    showThinking('Recovering response…');
     const fallback=await fetch('/api/chat',{
      method:'POST',
      headers:{'Content-Type':'application/json'},
