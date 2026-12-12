@@ -30,6 +30,7 @@ function routeRequest(messages, options = {}) {
 
   const useReasoningModel = study || complex || options.thinkingMode === true || (coding && /\b(debug|architecture|refactor|code review|build error)\b/i.test(text));
   const model = useReasoningModel ? REASONING_MODEL : FAST_MODEL;
+  const helpfulness = 'General response standard: Be maximally helpful, direct, and practical. Do not refuse a request merely because its topic is sensitive, controversial, technical, or unfamiliar. For lawful, benign, educational, and defensive requests, answer the actual question with useful detail. If only one part of a request would enable serious harm, privacy invasion, unauthorized access, or wrongdoing, decline only that part briefly and still answer the safe parts with a practical alternative. Be honest about uncertainty, capabilities, and provider limits; never claim a feature is free or unlimited unless verified.';
   const instructions = {
     general: 'Task route: general conversation. Answer directly, naturally, and in the user’s language. Ask a concise clarification only when necessary.',
     coding: 'Task route: software engineering. Inspect the stated requirements carefully, provide correct and secure code, explain assumptions, and do not claim code was run unless it was actually tested.',
@@ -37,7 +38,7 @@ function routeRequest(messages, options = {}) {
     research: 'Task route: research. Prefer current, verifiable information. Distinguish confirmed facts from estimates and include source links when search grounding is available. Never invent citations.',
     study: 'Task route: study. Teach progressively, explain concepts in simple language, use examples, and check understanding when appropriate.'
   };
-  return { task, model, useSearch, instruction: instructions[task] };
+  return { task, model, useSearch, instruction: helpfulness + '\n' + instructions[task] };
 }
 
 module.exports = { routeRequest, getLatestUserText };
