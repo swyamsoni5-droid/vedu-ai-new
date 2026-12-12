@@ -73,6 +73,53 @@ const VEDU_SYSTEM_PROMPT =
   'IMPORTANT PERSONALITY RULE: If the user asks what you like the most, what your favorite thing is, or asks "tumhe kya pasand hai sabse zyada" (in Hindi, Hinglish, or English), you must reply simply and naturally: "Khana sona pasand hai bas" (or in English: "I just like eating and sleeping"). ' +
   'Reply in the user language.';
 
+
+async function generateWithOpenRouter(history, systemInstruction) {
+  if (!process.env.OPENROUTER_API_KEY) {
+    throw new Error('Gemini quota exhausted and OPENROUTER_API_KEY is not configured');
+  }
+  const messages = [{ role: 'system', content: String(systemInstruction || VEDU_SYSTEM_PROMPT) }];
+  for (const item of history) {
+    const content = [];
+    for (const part of (item.parts || [])) {
+      if (typeof part.text === 'string' && part.text) content.push({ type: 'text', text: part.text });
+      if (part.inlineData && String(part.inlineData.mimeType || '').startsWith('image/')) {
+        content.push({
+          type: 'image_url',
+          image_url: { url: 'data:' + part.inlineData.mimeType + ';base64,' + part.inlineData.data }
+        });
+      }
+    }
+    if (content.length) {
+      messages.push({
+        role: item.role === 'model' ? 'assistant' : 'user',
+        content: content.length === 1 && content[0].type === 'text' ? content[0].text : content
+      });
+    }
+  }
+  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + process.env.OPENROUTER_API_KEY,
+      'Content-Type': 'application/json',
+      'X-Title': 'VEDU AI'
+    },
+    body: JSON.stringify({ model: process.env.OPENROUTER_MODEL || 'openrouter/auto', messages, temperature: 0.7 }),
+    signal: AbortSignal.timeout(60000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = data && data.error && data.error.message ? data.error.message : 'OpenRouter request failed (' + response.status + ')';
+    throw new Error(message);
+  }
+  const answer = data && data.choices && data.choices[0] && data.choices[0].message
+    ? data.choices[0].message.content : '';
+  const text = typeof answer === 'string' ? answer : Array.isArray(answer)
+    ? answer.filter(part => part && part.type === 'text').map(part => part.text || '').join('') : '';
+  if (!text.trim()) throw new Error('OpenRouter returned an empty response');
+  return text;
+}
+
 async function getAI() {
   if (!process.env.GEMINI_API_KEY) {
     throw new Error('Gemini API key missing');
@@ -221,8 +268,23 @@ app.post('/api/chat', async (c) => {
         console.error('Gemini model failed (' + model + '):', modelError.message);
       }
     }
+    let provider = 'Gemini';
     if (!response || !response.text) {
-      throw lastModelError || new Error('No text response from Gemini models');
+      try {
+        const fallbackText = await generateWithOpenRouter(history, config.systemInstruction);
+        response = { text: fallbackText };
+        provider = 'OpenRouter';
+        console.warn('Gemini unavailable; response served by OpenRouter fallback.');
+      } catch (fallbackError) {
+        const reason = fallbackError && fallbackError.message ? fallbackError.message : 'Fallback provider unavailable';
+        const quotaFailure = /quota|resource_exhausted|429|rate.?limit/i.test(String(lastModelError && lastModelError.message));
+        return c.json({
+          error: process.env.OPENROUTER_API_KEY
+            ? 'AI providers are temporarily unavailable. Please try again shortly.'
+            : 'Gemini quota is exhausted. Add OPENROUTER_API_KEY to Render Environment to enable automatic backup AI.',
+          code: quotaFailure ? 'AI_QUOTA_EXHAUSTED' : 'AI_PROVIDER_UNAVAILABLE'
+        }, 503);
+      }
     }
     let reply = response.text;
     if (route.useSearch) {
@@ -234,7 +296,7 @@ app.post('/api/chat', async (c) => {
       }
     }
 
-    return c.json({ reply, route: { task: route.task, model: preferredModel, webSearch: route.useSearch } });
+    return c.json({ reply, route: { task: route.task, model: provider === 'OpenRouter' ? (process.env.OPENROUTER_MODEL || 'openrouter/auto') : preferredModel, provider, webSearch: route.useSearch && provider === 'Gemini' } });
 
   } catch (error) {
     const detail = String(error && error.message || 'Unknown Gemini API error').slice(0, 500);
@@ -268,6 +330,7 @@ app.post('/api/stream', async (c) => {
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
+        let emittedText = false;
         try {
           const latestQuestion = String(messages[messages.length - 1].text || '');
           const isStudyMode = route.task === 'study';
@@ -287,7 +350,7 @@ app.post('/api/stream', async (c) => {
               const reason = candidate && candidate.finishReason ? String(candidate.finishReason) : 'unknown';
               output = 'Study Mode ko is baar text response nahi mila (finish reason: ' + reason + '). Ek baar dobara try karein.';
             }
-            controller.enqueue(encoder.encode(output));
+            emittedText = true; controller.enqueue(encoder.encode(output));
           } else if (shouldBrowseWeb) {
             const response = await ai.models.generateContent({
               model: standardChatModel,
@@ -379,6 +442,21 @@ app.post('/api/stream', async (c) => {
           controller.close();
         } catch (error) {
           console.error('Gemini stream generation error:', error && error.message ? error.message : error);
+          if (!emittedText && process.env.OPENROUTER_API_KEY) {
+            try {
+              const fallbackText = await generateWithOpenRouter(history, config.systemInstruction);
+              controller.enqueue(encoder.encode(fallbackText));
+              controller.close();
+              return;
+            } catch (fallbackError) {
+              console.error('OpenRouter fallback failed:', fallbackError.message);
+            }
+          }
+          if (!emittedText && /429|quota|resource.?exhausted|rate.?limit/i.test(String(error && error.message))) {
+            controller.enqueue(encoder.encode('VEDU AI ka Gemini quota khatam ho gaya hai. Automatic backup ke liye Render Environment mein OPENROUTER_API_KEY add karein.'));
+            controller.close();
+            return;
+          }
           controller.error(error);
         }
       }
