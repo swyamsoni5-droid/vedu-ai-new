@@ -378,7 +378,8 @@
     }
     function applyPrefs(){
       const p=getPrefs();
-      document.body.classList.toggle('vedu-light',p.theme==='light');
+      const systemLight=p.theme==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches;
+      document.body.classList.toggle('vedu-light',p.theme==='light'||systemLight);
       document.body.classList.toggle('vedu-compact',!!p.compact);
       document.body.classList.toggle('vedu-reduce-motion',!!p.reducedMotion);
       document.documentElement.style.setProperty('--vedu-font-scale',p.font==='large'?'1.12':'1');
